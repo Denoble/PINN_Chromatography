@@ -12,25 +12,25 @@ Binary chromatography involves the simultaneous transport and adsorption of two 
 
 The governing conservation equation is:
 
-\[
-\frac{\partial(c_i+Fq_i)}{\partial t}
-+\frac{\partial J_i}{\partial z}=0
-\]
+$$
+\frac{\partial(c_i+Fq_i)}{\partial t} +\frac{\partial J_i}{\partial z}=0
+$$
 
 where:
 
-\[
+$$
 J_i=uc_i-D_{ax}\frac{\partial c_i}{\partial z}
-\]
+$$
 
-Here, \(c_i\) represents mobile-phase concentration, \(q_i\) represents adsorbed-phase concentration, \(F\) is the phase ratio, \(u\) is interstitial velocity, and \(D_{ax}\) is axial dispersion.
+Here, $c_i$ represents mobile-phase concentration, $q_i$ represents adsorbed-phase concentration, $F$ is the phase ratio, $u$ is interstitial velocity, and $D_{ax}$ is axial dispersion.
 
 The synthetic benchmark uses a competitive Langmuir adsorption model:
 
-\[
-q_i=\frac{H_i b_i c_i}
-{1+b_1c_1+b_2c_2}
-\]
+$$
+q_i=\frac{H_i b_i c_i}{1+b_1c_1+b_2c_2}
+$$
+
+
 
 The PINN learns concentration and adsorption behavior by combining data-driven learning with physical constraints.
 
