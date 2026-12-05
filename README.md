@@ -48,21 +48,15 @@ The project follows these stages:
 The dimensionless governing equation is:
 
 $$
-\frac{\partial c_i}{\partial s}
-+ F\frac{\partial q_i}{\partial s}
-+ \frac{\partial c_i}{\partial x}
-- \frac{1}{Pe}\frac{\partial^2 c_i}{\partial x^2} = 0
+\frac{\partial c_i}{\partial s} + F\frac{\partial q_i}{\partial s} + \frac{\partial c_i}{\partial x} - \frac{1}{Pe}\frac{\partial^2 c_i}{\partial x^2} = 0
 $$
 
 The combined training objective is:
 
 $$
-\mathcal{L} =
-\lambda_d\mathcal{L}_{\mathrm{data}}
-+ \lambda_p\mathcal{L}_{\mathrm{PDE}}
-+ \lambda_b\mathcal{L}_{\mathrm{boundary}}
-+ \lambda_i\mathcal{L}_{\mathrm{initial}}
+\mathcal{L} = \lambda_d\mathcal{L}_{\mathrm{data}} + \lambda_p\mathcal{L}_{\mathrm{PDE}} + \lambda_b\mathcal{L}_{\mathrm{boundary}} + \lambda_i\mathcal{L}_{\mathrm{initial}}
 $$
+
 
 
 ## 4. Repository Structure
