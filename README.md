@@ -53,9 +53,7 @@ $$
 + \frac{\partial c_i}{\partial x}
 - \frac{1}{Pe}\frac{\partial^2 c_i}{\partial x^2} = 0
 $$
-
 The combined training objective is:
-
 $$
 \mathcal{L} =
 \lambda_d\mathcal{L}_{\mathrm{data}}
