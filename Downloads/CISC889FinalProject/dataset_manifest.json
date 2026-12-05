@@ -14,7 +14,7 @@
   "isotherm": "competitive binary Langmuir",
   "H": [
     1.0,
-    2.0
+    2.0 
   ],
   "b": [
     0.1,
