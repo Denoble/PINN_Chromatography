@@ -11,3 +11,6 @@ __pycache__/
 
 # Smoke-test results
 results/*-quick_*/
+
+# Large prediction arrays (regenerate by rerunning)
+results/**/predictions.npz
