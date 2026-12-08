@@ -8,3 +8,6 @@ __pycache__/
 
 # Model checkpoints from training
 *.pt
+
+# Smoke-test results
+results/*-quick_*/
