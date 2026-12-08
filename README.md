@@ -1,7 +1,7 @@
 # PINNs for Chromatography: Reproducing and Fixing PANACHE
 
 **CISC 889-010 Scientific Machine Learning, University of Delaware, Fall 2026: final project**
-Team: Gitansh [surname], Stanley [surname], Rajesh [surname]
+Team: Gitansh Dandona, Stanley GodFrey, Rajesh Shukla
 
 We reproduce **PANACHE** (Subraveti, Li, Prasad, Rajendran, *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944), an
 isotherm-agnostic physics-informed neural network (PINN) that learns the adsorption isotherm of a
@@ -160,7 +160,7 @@ Anaconda, `panache_pinn.py` sets `KMP_DUPLICATE_LIB_OK=TRUE` to avoid a duplicat
 1. Obtain the paper's workbook `training data for PINN.xlsx` as described in `data/workbook/README.md` and place
    it in `data/workbook/`. It is needed only to regenerate `data/dg/` and the workbook plots. For convenience,
    `data/dg/*.npz` already contains the workbook's inlet and outlet curves (array `c_out_workbook`), which are
-   the authors' data (Subraveti et al., 2023), alongside our DG solution; the PINN scripts read them from there.
+   the authors' public Supporting Information data (Subraveti et al., 2023), alongside our DG solution; the PINN scripts read them from there.
 2. Regenerate the converged DG reference (already committed in `data/dg/`):
    ```bash
    python dg_solver/dg_one_solute.py --run all          # K=1000, N=3 by default; writes data/dg/*.npz
@@ -235,7 +235,9 @@ programming and writing assistant. All experiments were run, checked and interpr
 
 ## References
 
-- Subraveti, Li, Prasad, Rajendran (PANACHE), *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944.
+- Subraveti, Li, Prasad, Rajendran, "Can a Computer 'Learn' Nonlinear Chromatography?" (PANACHE),
+  *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944. Training workbook: the paper's public Supporting Information;
+  authors' code: ChromPANACHE (GPL-3.0).
 - S. Wang, Y. Teng, P. Perdikaris, "Understanding and mitigating gradient flow pathologies in physics-informed
   neural networks", *SIAM J. Sci. Comput.* 43 (2021) A3055–A3081.
 - J. S. Hesthaven, T. Warburton, *Nodal Discontinuous Galerkin Methods*, Springer, 2008.
