@@ -14,7 +14,8 @@ chromatography column from outlet concentration data. We go beyond reproduction 
    that is not a function of c.
 3. **A fix (M3).** Writing q\* = c · f(c), with f a small positive network, makes q\* a genuine isotherm. For the
    anti-Langmuir component the field error drops from 0.28 to 0.04 and the isotherm error from 0.14 to 0.006,
-   on every seed.
+   on every seed. Trained on converged data, M3 reaches field errors of 0.013 (component 1) and 0.034
+   (component 2), below the paper's reported 0.04.
 
 ---
 
@@ -64,21 +65,26 @@ error of the outlet curve against DG and against the workbook. Every model is tr
 
 ## 3. Results
 
-Test runs, mean ± SD over 5 seeds (B2: one deterministic fit), trained on the paper's workbook data.
-Full table: `figures/presentation/table_main.md`; every run: `results/darwin/summary.md`.
+Test runs, mean ± SD over 5 seeds (B2: one deterministic fit). "Training data" is the outlet data the model saw:
+the paper's workbook or our converged DG solution. Full table: `figures/presentation/table_main.md`;
+every run (66 PINN runs + 2 GP fits): `results/darwin/summary.md`.
 
-| Comp. | Model | Field vs DG | Isotherm error | Isotherm within 5 % | Outlet vs DG | Outlet vs workbook |
-|---|---|---|---|---|---|---|
-| 1 | B2 (GP) | – | – | – | 0.136 | 0.041 |
-| 1 | B1 (no PDE) | 0.196 ± 0.127 | 1.156 ± 0.578 | 1 % | 0.138 ± 0.012 | 0.023 ± 0.011 |
-| 1 | M1 (paper) | 0.108 ± 0.013 | 0.019 ± 0.002 | 89 % | 0.135 ± 0.006 | 0.023 ± 0.008 |
-| 1 | M2 (adaptive) | 0.179 ± 0.087 | 0.043 ± 0.017 | 70 % | 0.132 ± 0.009 | 0.020 ± 0.008 |
-| 1 | **M3 (ours)** | **0.100 ± 0.011** | **0.012 ± 0.001** | **100 %** | 0.160 ± 0.009 | 0.077 ± 0.003 |
-| 2 | B2 (GP) | – | – | – | 0.306 | 0.279 |
-| 2 | B1 (no PDE) | 0.664 ± 0.106 | 1.030 ± 0.218 | 1 % | 0.068 ± 0.005 | 0.021 ± 0.008 |
-| 2 | M1 (paper) | 0.277 ± 0.158 | 0.136 ± 0.098 | 36 % | 0.080 ± 0.008 | 0.039 ± 0.008 |
-| 2 | M2 (adaptive) | 0.354 ± 0.046 (3 seeds) | 0.178 ± 0.026 | 15 % | 0.078 ± 0.004 | 0.034 ± 0.007 |
-| 2 | **M3 (ours)** | **0.042 ± 0.015** | **0.006 ± 0.003** | **100 %** | **0.044 ± 0.024** | 0.065 ± 0.008 |
+| Comp. | Model | Training data | Field vs DG | Isotherm error | Isotherm within 5 % | Outlet vs DG | Outlet vs workbook |
+|---|---|---|---|---|---|---|---|
+| 1 | B2 (GP) | workbook | – | – | – | 0.136 | 0.041 |
+| 1 | B1 (no PDE) | workbook | 0.196 ± 0.127 | 1.156 ± 0.578 | 1 % | 0.138 ± 0.012 | 0.023 ± 0.011 |
+| 1 | M1 (paper) | workbook | 0.108 ± 0.013 | 0.019 ± 0.002 | 89 % | 0.135 ± 0.006 | 0.023 ± 0.008 |
+| 1 | M2 (adaptive) | workbook | 0.179 ± 0.087 | 0.043 ± 0.017 | 70 % | 0.132 ± 0.009 | 0.020 ± 0.008 |
+| 1 | **M3 (ours)** | workbook | **0.100 ± 0.011** | **0.012 ± 0.001** | **100 %** | 0.160 ± 0.009 | 0.077 ± 0.003 |
+| 1 | M1 (paper) | DG | 0.070 ± 0.009 | 0.011 ± 0.003 | 90 % | 0.043 ± 0.028 | 0.107 ± 0.015 |
+| 1 | **M3 (ours)** | DG | **0.013 ± 0.004** | **0.002 ± 0.001** | **100 %** | **0.015 ± 0.005** | 0.125 ± 0.002 |
+| 2 | B2 (GP) | workbook | – | – | – | 0.306 | 0.279 |
+| 2 | B1 (no PDE) | workbook | 0.664 ± 0.106 | 1.030 ± 0.218 | 1 % | 0.068 ± 0.005 | 0.021 ± 0.008 |
+| 2 | M1 (paper) | workbook | 0.277 ± 0.158 | 0.136 ± 0.098 | 36 % | 0.080 ± 0.008 | 0.039 ± 0.008 |
+| 2 | M2 (adaptive) | workbook | 0.343 ± 0.047 | 0.163 ± 0.028 | 18 % | 0.081 ± 0.012 | 0.035 ± 0.016 |
+| 2 | **M3 (ours)** | workbook | **0.042 ± 0.015** | **0.006 ± 0.003** | **100 %** | **0.044 ± 0.024** | 0.065 ± 0.008 |
+| 2 | M1 (paper) | DG | 0.275 ± 0.197 | 0.137 ± 0.112 | 44 % | 0.051 ± 0.008 | 0.070 ± 0.005 |
+| 2 | **M3 (ours)** | DG | **0.034 ± 0.013** | **0.007 ± 0.004** | **100 %** | **0.033 ± 0.014** | 0.068 ± 0.003 |
 
 The paper reports a field error of 0.04 against its own (unpublished, smoothed) reference.
 
@@ -89,9 +95,12 @@ The paper reports a field error of 0.04 against its own (unpublished, smoothed) 
   (`figures/presentation/figP1_reference.png`, `figures/convergence_*.png`).
 - **The published formulation is unreliable for component 2.** M1's field error ranges from 0.11 to 0.53 across
   seeds; its q\* follows a different curve for each experiment (`figP3_field_c2.png`, `figP4_isotherm.png`).
-  Training M1 on the clean DG data does not help (field error 0.54), so the cause is the formulation, not the data.
+  Training M1 on the clean DG data does not help (0.275 ± 0.197), so the cause is the formulation, not the data.
 - **M3 fixes it.** Component-2 field error 0.042 ± 0.015 and isotherm error 0.006, on every seed
   (`figP2_seeds.png`). M3's outlet is closer to the true (DG) solution than the data it was trained on.
+- **With converged training data, M3 beats the paper's reported accuracy on both components:** field error
+  0.013 ± 0.004 (comp. 1) and 0.034 ± 0.013 (comp. 2), isotherm error ≤ 0.007, against a stricter reference.
+  On the workbook data, M3's component-1 error (≈ 0.10) is limited by the smoothing of the data, not by the method.
 - **Outlet error alone is not a test of physics.** The data-only network B1 fits the test outlet as well as any
   PINN but has an isotherm error of about 1.
 - **Adaptive loss weighting (M2) did not help** here: field errors are equal or worse and PDE residuals 20× larger.
@@ -107,7 +116,7 @@ PINN_Chromatography/
 │   ├── dg_one_solute.py       DG reference solver for the 8 workbook runs -> data/dg/*.npz
 │   └── dg_convergence.py      convergence study (exact smooth test and paper problem)
 ├── data/
-│   ├── workbook/README.md     how to obtain the paper's workbook (not redistributed)
+│   ├── workbook/README.md     how to obtain the paper's workbook (the .xlsx is not included)
 │   ├── dg/                    converged DG solutions: t, c_in, c_out, workbook outlet, full field C, Q
 │   └── synthetic/             exploratory binary data used by the notebook (see Known issues)
 ├── m1/
@@ -149,8 +158,9 @@ Anaconda, `panache_pinn.py` sets `KMP_DUPLICATE_LIB_OK=TRUE` to avoid a duplicat
 ### 5.2 Data
 
 1. Obtain the paper's workbook `training data for PINN.xlsx` as described in `data/workbook/README.md` and place
-   it in `data/workbook/`. It is needed only to regenerate `data/dg/` and the workbook plots; the PINN scripts read
-   the workbook outlet curves stored in `data/dg/*.npz`.
+   it in `data/workbook/`. It is needed only to regenerate `data/dg/` and the workbook plots. For convenience,
+   `data/dg/*.npz` already contains the workbook's inlet and outlet curves (array `c_out_workbook`), which are
+   the authors' data (Subraveti et al., 2023), alongside our DG solution; the PINN scripts read them from there.
 2. Regenerate the converged DG reference (already committed in `data/dg/`):
    ```bash
    python dg_solver/dg_one_solute.py --run all          # K=1000, N=3 by default; writes data/dg/*.npz
@@ -172,7 +182,7 @@ python m1/panache_pinn.py --comp 2 --seed 0 --adam 300 --lbfgs 6000
 # the other models: add one option
 #   B1: --pde-weight 0      M2: --adaptive      M2mean: --adaptive --adapt-stat mean
 #   M3: --q-model isotherm  train on DG data instead of the workbook: --train-data dg
-#   quick smoke test (about 1 minute): --quick
+#   quick smoke test (about 1 minute; checks that the code runs, the errors are not meaningful): --quick
 
 python m1/b2_gp.py --comp 1    # Gaussian-process baseline
 python m1/b2_gp.py --comp 2
@@ -205,9 +215,11 @@ python plots/presentation_figs.py                            # figures/presentat
 - **One held-out experiment per component**, as in the paper.
 - **No like-for-like comparison with the paper's 0.04.** The paper's reference is not published; comparing against
   a ~200-cell finite-volume reference would be the fair test.
-- **M3, component 1:** the outlet front arrives a few seconds early, giving a larger outlet error (0.077 vs the
-  workbook) while the field and isotherm are better than M1's.
-- **M2:** two component-2 runs reached the 3-hour limit in round 1 and were rerun with 6 hours.
+- **M3, component 1, workbook data:** the outlet front arrives a few seconds early, giving a larger outlet error
+  (0.077 vs the workbook); trained on DG data this disappears (0.015 vs DG), so it reflects the smoothed data.
+- **M2:** two component-2 runs reached the 3-hour limit in round 1 and were rerun with 6 hours (round 2).
+- **Run logs:** the Slurm scripts write to `logs/`, which must exist before `sbatch` (`mkdir -p logs`); in our runs
+  it did not, so per-run training logs were not kept. Each run's `history.json` holds its full loss history.
 - **Seeds are not portable across PyTorch versions:** the same seed gave a component-2 M1 field error of 0.57 on the
   laptop and 0.28 on DARWIN. This is another symptom of M1's ill-posedness; M3 is stable across seeds.
 - **Isotherm parameter H₂:** the paper lists H = 2; the data are consistent with H ≈ 1.19, which we use.

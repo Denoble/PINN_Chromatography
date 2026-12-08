@@ -1,0 +1,103 @@
+{
+  "config": {
+    "comp": 1,
+    "data": "data/dg",
+    "train_data": "dg",
+    "tag": "M1",
+    "seed": 1,
+    "width": 100,
+    "depth": 5,
+    "n_colloc": 5000,
+    "n_ic": 101,
+    "lam": 1.0,
+    "pde_weight": 1.0,
+    "adam": 300,
+    "lr": 0.001,
+    "lbfgs": 6000,
+    "q_model": "free",
+    "iso_width": 32,
+    "iso_depth": 2,
+    "adaptive": false,
+    "adapt_every": 10,
+    "adapt_alpha": 0.9,
+    "adapt_stat": "max",
+    "double": false,
+    "log_every": 200,
+    "quick": false,
+    "out": "results"
+  },
+  "coefficients": {
+    "nu1": 6.0168,
+    "nu2": 0.0008352,
+    "nu3": 1.4999999999999998
+  },
+  "train_time_s": 5237.997889041901,
+  "mean_abs_pde_residual_fresh": 0.0036384351551532745,
+  "final_loss_weights": {
+    "ic": 1.0,
+    "inlet": 1.0,
+    "outlet": 1.0
+  },
+  "runs": {
+    "train_c1_exp1": {
+      "split": "train",
+      "c0": 2.50000000032823,
+      "tau": 96.38525380123208,
+      "relL2_outlet_vs_workbook": 0.08016679323165396,
+      "relL2_outlet_vs_dg": 0.020078805814375503,
+      "relL2_field_vs_dg": 0.053420510330567175,
+      "relL2_inlet": 0.03527570700310791,
+      "relL2_isotherm": 0.008919096623899076,
+      "isotherm_within_5pct": 0.9359263050153531,
+      "peak_pred": 2.5546780231968893,
+      "peak_dg": 2.499999999993138,
+      "peak_workbook": 2.49999999898126,
+      "mass_out_over_in": 1.000588146834904
+    },
+    "train_c1_exp2": {
+      "split": "train",
+      "c0": 2.49999999156545,
+      "tau": 21.14870102838243,
+      "relL2_outlet_vs_workbook": 0.19935407824805196,
+      "relL2_outlet_vs_dg": 0.04591477328660769,
+      "relL2_field_vs_dg": 0.16073952037742284,
+      "relL2_inlet": 0.05716379037874017,
+      "relL2_isotherm": 0.023415386009556526,
+      "isotherm_within_5pct": 0.9067110371602884,
+      "peak_pred": 2.1677912698564437,
+      "peak_dg": 2.0676907551863475,
+      "peak_workbook": 1.83641716268012,
+      "mass_out_over_in": 0.9965816735696637
+    },
+    "train_c1_exp3": {
+      "split": "train",
+      "c0": 2.50000000032823,
+      "tau": 44.208187729307646,
+      "relL2_outlet_vs_workbook": 0.1379817820085016,
+      "relL2_outlet_vs_dg": 0.021115317534141444,
+      "relL2_field_vs_dg": 0.09130949842986147,
+      "relL2_inlet": 0.03974763731173676,
+      "relL2_isotherm": 0.014366491547796914,
+      "isotherm_within_5pct": 0.9105255641245359,
+      "peak_pred": 2.514002919527151,
+      "peak_dg": 2.4999991274703346,
+      "peak_workbook": 2.48186093705091,
+      "mass_out_over_in": 1.0102409305451756
+    },
+    "test_c1": {
+      "split": "test",
+      "c0": 2.50000000032823,
+      "tau": 50.00244407828632,
+      "relL2_outlet_vs_workbook": 0.12238679399209555,
+      "relL2_outlet_vs_dg": 0.02139199629321068,
+      "relL2_field_vs_dg": 0.08353092183240432,
+      "relL2_inlet": 0.04812546107680221,
+      "relL2_isotherm": 0.013337471399949558,
+      "isotherm_within_5pct": 0.9085680674465721,
+      "peak_pred": 2.5320065024839216,
+      "peak_dg": 2.4999999993185935,
+      "peak_workbook": 2.49531605513242,
+      "mass_out_over_in": 1.0097935200799109
+    }
+  }
+}
