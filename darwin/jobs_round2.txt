@@ -1,0 +1,20 @@
+--comp 1 --seed 0 --q-model isotherm --train-data dg
+--comp 1 --seed 1 --q-model isotherm --train-data dg
+--comp 1 --seed 2 --q-model isotherm --train-data dg
+--comp 1 --seed 3 --q-model isotherm --train-data dg
+--comp 1 --seed 4 --q-model isotherm --train-data dg
+--comp 2 --seed 0 --q-model isotherm --train-data dg
+--comp 2 --seed 1 --q-model isotherm --train-data dg
+--comp 2 --seed 2 --q-model isotherm --train-data dg
+--comp 2 --seed 3 --q-model isotherm --train-data dg
+--comp 2 --seed 4 --q-model isotherm --train-data dg
+--comp 1 --seed 1 --train-data dg
+--comp 1 --seed 2 --train-data dg
+--comp 1 --seed 3 --train-data dg
+--comp 1 --seed 4 --train-data dg
+--comp 2 --seed 1 --train-data dg
+--comp 2 --seed 2 --train-data dg
+--comp 2 --seed 3 --train-data dg
+--comp 2 --seed 4 --train-data dg
+--comp 2 --seed 1 --adaptive
+--comp 2 --seed 2 --adaptive

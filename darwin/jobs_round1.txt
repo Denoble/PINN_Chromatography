@@ -1,0 +1,48 @@
+--comp 1 --seed 0
+--comp 1 --seed 0 --pde-weight 0
+--comp 1 --seed 0 --adaptive
+--comp 1 --seed 0 --q-model isotherm
+--comp 1 --seed 1
+--comp 1 --seed 1 --pde-weight 0
+--comp 1 --seed 1 --adaptive
+--comp 1 --seed 1 --q-model isotherm
+--comp 1 --seed 2
+--comp 1 --seed 2 --pde-weight 0
+--comp 1 --seed 2 --adaptive
+--comp 1 --seed 2 --q-model isotherm
+--comp 1 --seed 3
+--comp 1 --seed 3 --pde-weight 0
+--comp 1 --seed 3 --adaptive
+--comp 1 --seed 3 --q-model isotherm
+--comp 1 --seed 4
+--comp 1 --seed 4 --pde-weight 0
+--comp 1 --seed 4 --adaptive
+--comp 1 --seed 4 --q-model isotherm
+--comp 2 --seed 0
+--comp 2 --seed 0 --pde-weight 0
+--comp 2 --seed 0 --adaptive
+--comp 2 --seed 0 --q-model isotherm
+--comp 2 --seed 1
+--comp 2 --seed 1 --pde-weight 0
+--comp 2 --seed 1 --adaptive
+--comp 2 --seed 1 --q-model isotherm
+--comp 2 --seed 2
+--comp 2 --seed 2 --pde-weight 0
+--comp 2 --seed 2 --adaptive
+--comp 2 --seed 2 --q-model isotherm
+--comp 2 --seed 3
+--comp 2 --seed 3 --pde-weight 0
+--comp 2 --seed 3 --adaptive
+--comp 2 --seed 3 --q-model isotherm
+--comp 2 --seed 4
+--comp 2 --seed 4 --pde-weight 0
+--comp 2 --seed 4 --adaptive
+--comp 2 --seed 4 --q-model isotherm
+--comp 1 --seed 0 --tag M1long --lbfgs 20000
+--comp 1 --seed 0 --tag M1fp64 --double
+--comp 1 --seed 0 --train-data dg
+--comp 1 --seed 0 --adaptive --adapt-stat mean
+--comp 2 --seed 0 --tag M1long --lbfgs 20000
+--comp 2 --seed 0 --tag M1fp64 --double
+--comp 2 --seed 0 --train-data dg
+--comp 2 --seed 0 --adaptive --adapt-stat mean
