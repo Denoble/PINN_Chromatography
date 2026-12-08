@@ -1,0 +1,17 @@
+# Paper's Supporting Information (copyright ACS): download it separately, see data/workbook/README.md
+data/workbook/*.xlsx
+
+# Python and Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Model checkpoints from training
+*.pt
+
+# Smoke-test results
+results/*-quick_*/
+
+# Large prediction arrays (regenerate by rerunning)
+results/**/predictions.npz
+results/**/*-quick*/
