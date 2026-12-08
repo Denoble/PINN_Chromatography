@@ -274,14 +274,16 @@ def train(args, runs_train, coef):
 
     def adapt_weights(T):
         """M2: learning-rate annealing of Wang, Teng & Perdikaris (SIAM J. Sci. Comput. 2021).
-        lambda_hat_i = max|grad_theta L_pde| / mean|grad_theta L_i|,
+        lambda_hat_i = max|grad_theta L_pde| / mean|grad_theta L_i|     (--adapt-stat max, default)
+                     mean|grad_theta L_pde| / mean|grad_theta L_i|    (--adapt-stat mean, milder),
         lambda_i <- (1 - alpha) lambda_i + alpha lambda_hat_i."""
         def grads(term):
             g = torch.autograd.grad(term, params, retain_graph=True, allow_unused=True)
             return torch.cat([x.reshape(-1) for x in g if x is not None]).abs()
-        g_max = grads(args.pde_weight * T["pde"]).max()
+        g_pde = grads(args.pde_weight * T["pde"])
+        g_ref = g_pde.max() if args.adapt_stat == "max" else g_pde.mean()
         for k in ("ic", "inlet", "outlet"):
-            lam_hat = (g_max / (grads(T[k]).mean() + 1e-12)).item()
+            lam_hat = (g_ref / (grads(T[k]).mean() + 1e-12)).item()
             w[k] = (1.0 - args.adapt_alpha) * w[k] + args.adapt_alpha * lam_hat
 
     history = []
@@ -462,6 +464,8 @@ def main():
                     help="M2: adaptive loss weights during Adam (frozen for L-BFGS)")
     ap.add_argument("--adapt-every", type=int, default=10, help="weight update interval (M2)")
     ap.add_argument("--adapt-alpha", type=float, default=0.9, help="moving-average factor (M2)")
+    ap.add_argument("--adapt-stat", choices=["max", "mean"], default="max",
+                    help="M2 reference statistic of the PDE gradients: max (Wang et al.) or mean (milder)")
     ap.add_argument("--double", action="store_true", help="float64 instead of float32")
     ap.add_argument("--log-every", type=int, default=100)
     ap.add_argument("--quick", action="store_true",
@@ -479,9 +483,9 @@ def main():
         if a.pde_weight == 0:
             a.tag = "B1" if a.q_model == "free" else "B1iso"
         elif a.q_model == "free":
-            a.tag = "M2" if a.adaptive else "M1"
+            a.tag = ("M2" + ("mean" if a.adapt_stat == "mean" else "")) if a.adaptive else "M1"
         else:
-            a.tag = "M3A" if a.adaptive else "M3"
+            a.tag = ("M3A" + ("mean" if a.adapt_stat == "mean" else "")) if a.adaptive else "M3"
     tag = a.tag + ("-quick" if a.quick else "")
     outdir = os.path.join(a.out, f"{tag}_comp{a.comp}_{a.train_data}_seed{a.seed}")
     os.makedirs(outdir, exist_ok=True)
