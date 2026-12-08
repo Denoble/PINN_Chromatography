@@ -149,8 +149,8 @@ def fig3a4a(xlsx, out, show_inlet):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--xlsx", required=True, help="training data for PINN.xlsx")
-    ap.add_argument("--out", default="figs", help="output folder")
+    ap.add_argument("--xlsx", default="data/workbook/training data for PINN.xlsx", help="training data for PINN.xlsx")
+    ap.add_argument("--out", default="figures", help="output folder")
     ap.add_argument("--inlet", action="store_true", help="also plot the inlet pulses")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

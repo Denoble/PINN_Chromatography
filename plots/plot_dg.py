@@ -191,8 +191,8 @@ def fig3b4b_dg(data, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="data_dg", help="folder with the DG .npz files")
-    ap.add_argument("--out", default="figs", help="output folder")
+    ap.add_argument("--data", default="data/dg", help="folder with the DG .npz files")
+    ap.add_argument("--out", default="figures", help="output folder")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     paper_style()

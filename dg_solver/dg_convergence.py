@@ -203,7 +203,7 @@ def main():
     ap.add_argument("--mode", choices=["smooth", "paper"], default="smooth")
     ap.add_argument("--N", type=int, nargs="+", default=None, help="polynomial degree(s)")
     ap.add_argument("--Ks", type=int, nargs="+", default=None, help="numbers of elements")
-    ap.add_argument("--xlsx", help="workbook (paper mode)")
+    ap.add_argument("--xlsx", default="data/workbook/training data for PINN.xlsx", help="workbook (paper mode)")
     ap.add_argument("--run", default="train_c1_exp2", help="workbook run (paper mode)")
     ap.add_argument("--Kref", type=int, default=1000, help="reference K (paper mode)")
     ap.add_argument("--tsnap", type=float, default=150.0, help="time of the profile [s] (paper mode)")
@@ -214,7 +214,7 @@ def main():
     if a.mode == "smooth":
         Ns = a.N or [1, 2, 3]
         Ks = a.Ks or [12, 24, 48, 96, 192]
-        smooth_study(Ns, Ks, "convergence_smooth.png", a.positivity)
+        smooth_study(Ns, Ks, "figures/convergence_smooth.png", a.positivity)
     else:
         if not a.xlsx:
             ap.error("--mode paper needs --xlsx")
@@ -222,7 +222,7 @@ def main():
         Ks = a.Ks or [125, 250, 500]
         if any(a.Kref % K for K in Ks) or max(Ks) >= a.Kref:
             ap.error("every K must divide Kref and be smaller than it (nested meshes)")
-        paper_study(a.xlsx, a.run, Ns, Ks, a.Kref, a.tsnap, f"convergence_paper_{a.run}.png", a.positivity)
+        paper_study(a.xlsx, a.run, Ns, Ks, a.Kref, a.tsnap, f"figures/convergence_paper_{a.run}.png", a.positivity)
 
 
 if __name__ == "__main__":

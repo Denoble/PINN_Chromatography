@@ -338,7 +338,7 @@ def run_one(name, comp, inlet, t, c_in, c_out_wb, a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--xlsx", help="PANACHE workbook (training data for PINN.xlsx)")
+    ap.add_argument("--xlsx", default="data/workbook/training data for PINN.xlsx", help="PANACHE workbook (training data for PINN.xlsx)")
     ap.add_argument("--run", help="workbook run name, or 'all'")
     ap.add_argument("--comp", type=int, choices=[1, 2], help="component for an ideal pulse")
     ap.add_argument("--c0", type=float, help="pulse concentration [mg/mL]")
@@ -348,7 +348,7 @@ def main():
     ap.add_argument("--N", type=int, default=3, help="polynomial degree (reference 3)")
     ap.add_argument("--Nz", type=int, default=201, help="z points in the saved field")
     ap.add_argument("--H2", type=float, default=None, help="override H2 (Table S1: 2.0)")
-    ap.add_argument("--out", default="data_dg", help="output folder")
+    ap.add_argument("--out", default="data/dg", help="output folder")
     ap.add_argument("--check", action="store_true", help="also run K/2 and compare")
     ap.add_argument("--positivity", action="store_true", help="switch on the positivity limiter")
     a = ap.parse_args()
