@@ -1,6 +1,7 @@
 # PINNs for Chromatography: Reproducing and Fixing PANACHE
 
 **CISC 889-010 Scientific Machine Learning, University of Delaware, Fall 2026: final project**
+
 Team: Gitansh Dandona, Stanley GodFrey, Rajesh Shukla
 
 We reproduce **PANACHE** (Subraveti, Li, Prasad, Rajendran, *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944), an
@@ -17,17 +18,19 @@ chromatography column from outlet concentration data. We go beyond reproduction 
    on every seed. Trained on converged data, M3 reaches field errors of 0.013 (component 1) and 0.034
    (component 2), below the paper's reported 0.04.
 
+**Report:** [`report/report.pdf`](report/report.pdf), a 16-page write-up of the project (LaTeX source in `report/`).
+
 ---
 
 ## 1. Problem
 
 The equilibrium-dispersive (ED) model of a chromatography column, for one component:
 
-$$
-\frac{\partial c}{\partial t} + F\,\frac{\partial q^*}{\partial t} + v\,\frac{\partial c}{\partial z} = D\,\frac{\partial^2 c}{\partial z^2},
-\qquad q^*(c) = \frac{H\,c}{1 + p\,b\,c},
+```math
+\frac{\partial c}{\partial t} + F\,\frac{\partial q^{*}}{\partial t} + v\,\frac{\partial c}{\partial z} = D\,\frac{\partial^2 c}{\partial z^2},
+\qquad q^{*}(c) = \frac{H\,c}{1 + p\,b\,c},
 \qquad F = \frac{1-\varepsilon}{\varepsilon}
-$$
+```
 
 | Quantity | Value |
 |---|---|
@@ -133,6 +136,7 @@ PINN_Chromatography/
 │   ├── B2_comp*_workbook_seed0/   GP baseline
 │   └── M1_comp2_workbook_seed0/   one laptop run (PyTorch 2.x on Windows)
 ├── figures/                   data and convergence figures; figures/presentation/ = final figures
+├── report/                    project report: report.pdf, LaTeX source report.tex and its figures
 └── chromatography_pinn.ipynb  exploratory binary-mixture PINN (see Known issues)
 ```
 
