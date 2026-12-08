@@ -1,8 +1,8 @@
-pandas
 numpy
-scikit-learn
+scipy
+pandas
+openpyxl
 matplotlib
-seaborn
-tensorflow
+scikit-learn
 torch
-
+jupyter
