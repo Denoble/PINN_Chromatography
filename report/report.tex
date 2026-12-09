@@ -40,7 +40,7 @@
 
 \begin{abstract}
 \noindent
-Physics-informed neural networks (PINNs) have been proposed as a way to learn the adsorption isotherm of a chromatographic column from routine elution measurements, without assuming an isotherm model. We reproduce the isotherm-agnostic PINN framework PANACHE of Subraveti et al.\ (\emph{Ind.\ Eng.\ Chem.\ Res.}\ 2023) for the two single-solute case studies of its simulated data set, and extend it in three directions. First, we compute converged reference solutions of the equilibrium-dispersive model with a fourth-order nodal discontinuous Galerkin (DG) method, verified against an exact solution, and find that the published training data are a numerically smoothed solution of their own governing equation (relative $L^2$ difference at the outlet 6--17\%). Second, we show analytically and numerically that the PANACHE formulation, in which the adsorbed-phase concentration $\qs$ is a free network output, is underdetermined: for any concentration field that matches the boundary data there is a $\qs$ that makes the PDE residual vanish identically. Consistently, for the anti-Langmuir component the reproduced PINN fits the measured outlet curve to 4\% but has an interior field error of $0.28\pm0.16$ over five seeds, and its inferred ``isotherm'' is not a function of concentration. This failure persists when the network is trained on exact data. Third, we propose a one-line remedy, $\qs = c\,f(c)$ with $f$ a small positive neural network, which keeps the method isotherm-agnostic but makes the inverse problem well posed. It reduces the anti-Langmuir field error to $0.042\pm0.015$ and the isotherm error from $0.14$ to $0.006$, on every seed. Trained on converged data, the constrained PINN reaches field errors of $0.013$ and $0.034$ for the two components, below the $0.04$ reported in the original study, against a stricter reference. A data-only network, a Gaussian process and adaptive loss weighting are included as baselines and ablations.
+Physics-informed neural networks (PINNs) have been proposed as a way to learn the adsorption isotherm of a chromatographic column from routine elution measurements, without assuming an isotherm model. We reproduce the isotherm-agnostic PINN framework PANACHE of Subraveti et al.\ (\emph{Ind.\ Eng.\ Chem.\ Res.}\ 2023) for the two single-solute case studies of its simulated data set, and extend it in four directions. First, we compute converged reference solutions of the equilibrium-dispersive model with a fourth-order nodal discontinuous Galerkin (DG) method, verified against an exact solution, and find that the published training data are a numerically smoothed solution of their own governing equation (relative $L^2$ difference at the outlet 6--17\%). Second, we show analytically and numerically that the PANACHE formulation, in which the adsorbed-phase concentration $\qs$ is a free network output, is underdetermined: for any concentration field that matches the boundary data there is a $\qs$ that makes the PDE residual vanish identically. Consistently, for the anti-Langmuir component the reproduced PINN fits the measured outlet curve to 4\% but has an interior field error of $0.28\pm0.16$ over five seeds, and its inferred ``isotherm'' is not a function of concentration. This failure persists when the network is trained on exact data. Third, we propose a one-line remedy, $\qs = c\,f(c)$ with $f$ a small positive neural network, which keeps the method isotherm-agnostic but makes the inverse problem well posed. It reduces the anti-Langmuir field error to $0.042\pm0.015$ and the isotherm error from $0.14$ to $0.006$, on every seed. Trained on converged data, the constrained PINN reaches field errors of $0.013$ and $0.034$ for the two components, below the $0.04$ reported in the original study, against a stricter reference. A data-only network, a Gaussian process and adaptive loss weighting are included as baselines and ablations. Finally, we repeat the study on the paper's real measurements (overload elution of the two enantiomers of Tröger's base, five seeds per model). The PANACHE formulation again predicts the held-out chromatograms as reported (relative error 0.027 and 0.075), but its adsorbed phase is not a function of concentration. The constrained PINN with a learned dispersion coefficient predicts them equally well (0.033 and 0.055), learns a single isotherm within 0.06 of the independently measured one for both enantiomers, and gives a physically plausible plate number.
 
 \medskip\noindent\textbf{Keywords:} physics-informed neural networks; nonlinear chromatography; adsorption isotherm; inverse problems; identifiability; discontinuous Galerkin
 \end{abstract}
@@ -52,12 +52,13 @@ Preparative liquid chromatography is a central separation step in pharmaceutical
 
 Physics-informed neural networks \citep{Raissi2019,Karniadakis2021} offer an attractive alternative: a neural network represents the concentration field, the governing partial differential equation (PDE) enters the training loss as a residual, and unknown model components can be learned jointly from sparse measurements. Subraveti, Li, Prasad and Rajendran \citep{Subraveti2023} proposed PANACHE, a PINN for nonlinear chromatography in which the network outputs both the fluid concentration $c$ and the adsorbed concentration $\qs$ over space and time. Because no isotherm equation is imposed, the method is \emph{isotherm-agnostic}: after training, the isotherm is read off by plotting the network's $\qs$ against its $c$. Trained on three elution experiments per solute, PANACHE was reported to predict an unseen experiment with a relative error of about 4\% and to recover the underlying isotherms.
 
-This report describes a reproduction and extension of PANACHE for the two single-solute case studies of its simulated data set (a Langmuir and an anti-Langmuir solute). Our contributions are:
+This report describes a reproduction and extension of PANACHE for the two single-solute case studies of its simulated data set (a Langmuir and an anti-Langmuir solute), and for its experimental case study, measured elution profiles of the two enantiomers of Tröger's base \citep{Mihlbachler2002}. Our contributions are:
 \begin{enumerate}
 \item \textbf{A converged reference.} We solve the ED model with a high-order nodal discontinuous Galerkin method, verify its convergence order against an exact solution, and use it as ground truth for every metric. This reveals that the published training data are numerically smoothed (\cref{sec:data}).
 \item \textbf{An identifiability analysis.} We prove that the PANACHE loss places no constraint on the concentration field beyond the measured data when $\qs$ is a free output (\cref{prop:free}), and we observe the predicted failure mode: correct outlet curves with wrong interior fields and non-functional ``isotherms'' (\cref{sec:m1}).
 \item \textbf{A remedy.} Writing $\qs = c\,f(c)$ restores a well-posed problem while keeping the method isotherm-agnostic. It is accurate and robust across random seeds, and with converged data it surpasses the originally reported accuracy (\cref{sec:m3,sec:clean}).
-\item \textbf{A reproducible study.} Five models, two training data sets and five random seeds (66 PINN trainings and two Gaussian-process fits), with all code, configurations and per-run metrics in a public repository.
+\item \textbf{Real measurements.} On the measured chromatograms, the same failure and the same remedy appear: the free formulation fits the held-out run but not a single isotherm; the constrained one fits both, provided the dispersion coefficient is learned too (\cref{sec:real}).
+\item \textbf{A reproducible study.} 146 PINN trainings (66 on simulated, 80 on measured data, five seeds per configuration), two Gaussian-process fits and a classical baseline, with all code, configurations and per-run metrics in a public repository.
 \end{enumerate}
 
 %=====================================================================
@@ -152,6 +153,8 @@ Solute & Experiment & Split & $c^0$ (mg/mL) & $\tau$ (s) & $\|c^{\mathrm{wb}}_{\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\paragraph{Measured data.} The experimental case study of \citep{Subraveti2023} uses overload-elution profiles of the pure enantiomers of Tröger's base on Chiralpak AD (column $10\times1$ cm, 2-propanol, 1 mL/min, total porosity 0.648, $v=1.965$ cm/min) measured by Mihlbachler et al.\ \citep{Mihlbachler2002}. Enantiomer~1 (less retained) has four injections of 5.52 g/L lasting 0.5--2 min (OE1--OE4); enantiomer~2 has four 2-min injections of 1.31--5.23 g/L (OE5--OE8). As in the paper, OE3 and OE7 are held out and the other three runs of each enantiomer are used for training. The enantiomer-2 curves are those released with the authors' code (digitised by them). We digitised the enantiomer-1 curves and the independently measured isotherm points (26 and 16 points) from the figures of \citep{Subraveti2023}; our curves agree with the authors' own digitised curves to 1.5--2.6\% (relative $L^2$), and the same procedure reproduces the released OE7 curve to 0.6\%. The measured isotherm is an independent reference for the learned isotherms, not an exact truth.
 
 %=====================================================================
 \section{Methods}
@@ -421,23 +424,73 @@ Configuration & Component 1 & Component 2\\
 \subsection{Comparison with the published accuracy}
 Subraveti et al.\ \citep{Subraveti2023} report a relative error of about 0.04 for the test experiments, against their own (unpublished) reference solution, which is consistent with their smoothed data. Our numbers are not strictly comparable: we evaluate against a converged reference, which is stricter. With that caveat: (i) on the published data, \M{M3} reaches the reported accuracy for the anti-Langmuir solute on every seed ($0.042\pm0.015$), while the published formulation \M{M1} does so on none of five seeds; (ii) for the Langmuir solute, about 0.10 against DG is close to the floor set by the data themselves; (iii) with exact data, \M{M3} is below 0.04 for both solutes (0.013 and 0.034). A strictly like-for-like comparison would require the authors' reference solver; our best emulation, a 200-cell finite-volume scheme with a van Leer limiter, still differs from the workbook by 5--9\% for component 1, too much to resolve differences of a few percent.
 
+\subsection{Real measured chromatograms}
+\label{sec:real}
+We repeated the study on the measured data with the same loss, optimiser and evaluation code ($5\times50$ network as in the paper's experimental case, five seeds). Besides \M{B1}, \M{M1} and \M{M3}, we trained two further isotherm-constrained PINNs: a Langmuir PINN, $\qs=Hc/(1+bc)$ with $H,b$ learned, and a monotone PINN, $\qs(c)=\int_0^c s(c')\,\mathrm{d}c'$ with $s>0$ a small network (eight-point Gauss--Legendre quadrature). Each PINN was trained with the published dispersion $D=0.1071$ cm$^2$/min, which corresponds to a plate number $N=vL/(2D)=92$, and with $\log D$ as an additional trainable parameter. As a classical baseline, the ED model was solved with the measured isotherm (a cubic fit through the origin) and either the published $D$ or the $D$ that best fits the three training runs. Besides the held-out outlet error, we report the relative error of the learned isotherm against the measured isotherm points and its \emph{spread}, the mean over concentration bins of the 10--90\% range of $\qs$ at equal $c$ relative to its median (zero for a function of $c$). \Cref{tab:real} and \cref{fig:real,fig:realiso} summarise the results.
+
+\begin{table}[!htb]
+\centering
+\caption{Measured data: held-out runs OE3 (enantiomer 1) and OE7 (enantiomer 2), mean $\pm$ SD over five seeds (classical baseline: one deterministic fit). Isotherm: learned $\qs$ against the measured isotherm points; spread: 0 for a single curve (median over seeds); $N=vL/(2D)$. The paper reports 0.03 (OE3) and 0.08 (OE7) for PANACHE.}
+\label{tab:real}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccc}
+\toprule
+Model & OE3 & OE7 & Isotherm (1 / 2) & Spread (1 / 2) & $N$ (1 / 2)\\
+\midrule
+ED model, measured isotherm, $D$ published & 0.396 & 0.420 & input & 0 / 0 & 92 / 92\\
+ED model, measured isotherm, $D$ fitted & 0.313 & 0.284 & input & 0 / 0 & 608 / 271\\
+\M{B1} (no PDE) & $0.030\pm0.018$ & $0.091\pm0.017$ & 1.16 / 1.00 & 1.29 / 4.47 & --\\
+\M{M1} (paper), $D$ published & $0.027\pm0.007$ & $0.075\pm0.017$ & 0.17 / 0.28 & 0.76 / 1.06 & 92 / 92\\
+\M{M1}, $D$ fitted & $\mathbf{0.022\pm0.005}$ & $0.066\pm0.007$ & 0.08 / 0.25 & 0.18 / 0.54 & 87{,}934 / 7{,}572\\
+Langmuir PINN, $D$ fitted & $0.036\pm0.003$ & $0.264\pm0.016$ & 0.06 / 0.08 & 0 / 0 & 434 / 252\\
+Monotone PINN, $D$ published & $0.300\pm0.010$ & $0.324\pm0.003$ & 0.08 / 0.06 & 0 / 0 & 92 / 92\\
+Monotone PINN, $D$ fitted & $0.040\pm0.012$ & $0.064\pm0.040$ & \textbf{0.06} / \textbf{0.06} & 0 / 0 & 433 / 295\\
+\M{M3} (ours), $D$ published & $0.299\pm0.008$ & $0.321\pm0.002$ & 0.08 / 0.06 & 0 / 0 & 92 / 92\\
+\M{M3} (ours), $D$ fitted & $0.033\pm0.004$ & $\mathbf{0.055\pm0.025}$ & \textbf{0.06} / \textbf{0.06} & 0 / 0 & 423 / 295\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{The paper reproduces, and so does the loophole.} \M{M1} predicts the held-out runs to $0.027\pm0.007$ and $0.075\pm0.017$, in agreement with the 0.03 and 0.08 of \citep{Subraveti2023}. But the network without any physics (\M{B1}) is almost as accurate (0.030 and 0.091), because the held-out runs lie between the training runs, and \M{M1}'s adsorbed phase is again not a function of concentration (spread 0.76 and 1.06; \cref{fig:realiso}, left). For enantiomer~2 its isotherm differs from the measured one by $0.28\pm0.33$, and by 0.87 on the worst seed, where it bears no resemblance to it. When $D$ is learned as well, \M{M1} drives it towards zero ($N\approx10^4$--$10^5$), letting the free $\qs$ produce all the band broadening: a second symptom of the same missing constraint.
+
+\paragraph{Constrained isotherms need a learned dispersion.} With the published $D$, every isotherm-constrained PINN fails (about 0.30 on both runs), and so does the classical ED model with the measured isotherm (0.40 and 0.42): a single-valued isotherm combined with $N=92$ cannot reproduce the measured peak shapes. The published value comes from the original work, where it was used together with a free $\qs$; it is not a property of the column alone. Learning $D$ resolves this. \M{M3} then predicts the held-out runs to $0.033\pm0.004$ and $0.055\pm0.025$, as accurately as \M{M1}, learns isotherms within 0.062 and 0.059 of the measured points for both enantiomers (\cref{fig:realiso}), and gives $N\approx420$ and 300, close to the plate numbers of the classical fit (608 and 271). The monotone PINN behaves almost identically; assuming the Langmuir form is adequate for enantiomer~1 but not for enantiomer~2 (0.264), whose measured isotherm curves slightly upwards, which a Langmuir curve cannot do. The classical route, ``measure the isotherm, then simulate'', is markedly worse (0.31 and 0.28) because the static isotherm measurement and the overloaded runs are not fully consistent; learning the isotherm from the elution data themselves avoids this, provided the isotherm is constrained to be one.
+
+\paragraph{Independent check.} An earlier exploratory implementation in the repository (a direct port of the authors' code, one or two seeds) was run on the same data. For enantiomer~2 it gives the same held-out errors for \M{M1} (0.087 and 0.067), the Langmuir PINN and the monotone PINN with fitted and published $D$, and the same non-functional \M{M1} isotherm. For enantiomer~1 and for \M{B1} its errors are higher (e.g.\ 0.073 for \M{M1}); scoring our runs against the authors' own digitised curves changes our errors by at most 0.005, so the difference is due to implementation and seeds, not data.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{fig3_real_heldout_runs.png}
+\caption{Held-out measured runs OE3 (left) and OE7 (right) and the prediction of every model (for each, the seed with the median error; error in brackets). Unlabelled ``Monotone'' and ``\M{M3}'' use the published $D$.}
+\label{fig:real}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figR3_isotherms.png}
+\caption{Learned $\qs$ against $c$ inside the column (points) and the independently measured isotherm (squares), enantiomer~1 (top) and 2 (bottom), seed 0. Panel titles give the isotherm error and the spread.}
+\label{fig:realiso}
+\end{figure}
+
 \subsection{Limitations}
 \begin{itemize}
-\item Only the two single-solute case studies were treated; the binary (competitive) case and the experimental data of \citep{Subraveti2023} remain to be studied with \M{M3}.
-\item Each solute has one held-out experiment, inside the training range; extrapolation was not assessed.
+\item Only single-solute problems were treated; the binary (competitive) simulated case and the racemic measurements (OE9--OE12) remain to be studied with \M{M3}.
+\item Each solute or enantiomer has one held-out experiment, inside the training range; extrapolation was not assessed. Interpolation is easy enough that a network without physics is nearly as accurate at the outlet.
+\item On measured data, the success of the constrained PINNs depends on learning the dispersion coefficient; the enantiomer-1 curves and the isotherm points are digitised from figures (about 2\% uncertainty), and the measured isotherm is itself an imperfect reference.
 \item \M{M3} has larger PDE residuals than \M{M1} (0.012--0.021 versus 0.004--0.005, mean absolute) and loses 1--2\% of mass for component 2; both reflect the difficulty of representing a shock with a smooth network.
-\item PINN training takes 25--130 min per run on eight cores, whereas the DG solver takes about two minutes; the value of the PINN lies in the inverse problem, not in forward simulation.
+\item PINN training takes 25--130 min per run on eight cores for the simulated cases (1--110 min, median 27 min, for the measured data), whereas the DG solver takes about two minutes; the value of the PINN lies in the inverse problem, not in forward simulation.
 \item Each configuration was trained with five seeds; differences between configurations smaller than the seed-to-seed spread should not be over-interpreted.
 \end{itemize}
 
 %=====================================================================
 \section{Conclusions}
 %=====================================================================
-We reproduced the isotherm-agnostic PINN PANACHE for nonlinear chromatography and examined it against converged high-order reference solutions. The published training data turned out to be a numerically smoothed solution of the governing equation, and the PANACHE formulation turned out to be underdetermined: with the adsorbed concentration as a free output, the PDE residual can be satisfied by any concentration field, so the network may match the measured elution profiles with a physically wrong interior and a ``isotherm'' that is not a function of concentration. We observed exactly this for an anti-Langmuir solute, on most seeds and even with exact data. Representing the adsorbed concentration as $\qs=c\,f(c)$ with a learned positive function $f$ keeps the method free of isotherm assumptions while making the inverse problem well posed; it recovered the interior field and the isotherm for both solutes, robustly across seeds, and with consistent data it exceeded the originally reported accuracy. The broader lesson for physics-informed learning of constitutive laws is that a good fit to the measurements does not certify the learned physics: the unknown law should be parameterised so that it can only be a law of the right kind, identifiability should be checked before training, and results should be reported over several seeds against a converged reference.
+We reproduced the isotherm-agnostic PINN PANACHE for nonlinear chromatography and examined it against converged high-order reference solutions. The published training data turned out to be a numerically smoothed solution of the governing equation, and the PANACHE formulation turned out to be underdetermined: with the adsorbed concentration as a free output, the PDE residual can be satisfied by any concentration field, so the network may match the measured elution profiles with a physically wrong interior and a ``isotherm'' that is not a function of concentration. We observed exactly this for an anti-Langmuir solute, on most seeds and even with exact data. Representing the adsorbed concentration as $\qs=c\,f(c)$ with a learned positive function $f$ keeps the method free of isotherm assumptions while making the inverse problem well posed; it recovered the interior field and the isotherm for both solutes, robustly across seeds, and with consistent data it exceeded the originally reported accuracy. On the paper's real measurements the same picture holds: the published formulation reproduces the reported prediction errors but not a single isotherm, while the constrained formulation, with a learned dispersion coefficient, predicts as well and learns an isotherm that agrees with the independently measured one for both enantiomers. The broader lesson for physics-informed learning of constitutive laws is that a good fit to the measurements does not certify the learned physics: the unknown law should be parameterised so that it can only be a law of the right kind, identifiability should be checked before training, and results should be reported over several seeds against a converged reference.
 
 \FloatBarrier
 \section*{Data and code availability}
-All code (DG solver, PINN models, baselines, cluster scripts, plotting), the converged DG solutions, the configuration and metrics of every training run, and the figures of this report are available at \url{https://github.com/Denoble/PINN_Chromatography}. The workbook outlet curves included there are the authors' public supporting-information data \citep{Subraveti2023}.
+All code (DG solver, PINN models, baselines, cluster scripts, plotting), the converged DG solutions, the configuration and metrics of every training run, and the figures of this report are available at \url{https://github.com/Denoble/PINN_Chromatography}. The simulated training data are the authors' public supporting-information workbook \citep{Subraveti2023}, which is not redistributed (see \texttt{data/workbook/}). The measured enantiomer-2 curves are those released with the authors' code (GPL-3.0); the digitised enantiomer-1 curves and isotherm points, and the digitisation scripts, are included. The five main exhibits are collected in \texttt{main\_results/}.
 
 \section*{Use of AI tools}
 Code, figures and the text of this report were developed with the assistance of Claude (Anthropic), used as a programming and writing assistant. All experiments were run, checked and interpreted by the authors.
@@ -450,6 +503,7 @@ We thank Dr.~Yixiang Deng for the course and guidance, and the University of Del
 
 \begin{thebibliography}{99}\small
 \bibitem{Subraveti2023} Subraveti, Li, Prasad, Rajendran, Can a computer ``learn'' nonlinear chromatography? \emph{Ind.\ Eng.\ Chem.\ Res.} \textbf{62} (2023) 5929--5944.
+\bibitem{Mihlbachler2002} K.~Mihlbachler, K.~Kaczmarski, A.~Seidel-Morgenstern, G.~Guiochon, Measurement and modeling of the equilibrium behavior of the Tröger's base enantiomers on an amylose-based chiral stationary phase, \emph{J.\ Chromatogr.\ A} \textbf{955} (2002) 35--52.
 \bibitem{Guiochon2006} G.~Guiochon, A.~Felinger, D.~G. Shirazi, A.~M. Katti, \emph{Fundamentals of Preparative and Nonlinear Chromatography}, 2nd ed., Academic Press, 2006.
 \bibitem{Raissi2019} M.~Raissi, P.~Perdikaris, G.~E. Karniadakis, Physics-informed neural networks: a deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations, \emph{J.\ Comput.\ Phys.} \textbf{378} (2019) 686--707.
 \bibitem{Karniadakis2021} G.~E. Karniadakis, I.~G. Kevrekidis, L.~Lu, P.~Perdikaris, S.~Wang, L.~Yang, Physics-informed machine learning, \emph{Nat.\ Rev.\ Phys.} \textbf{3} (2021) 422--440.
@@ -509,6 +563,12 @@ sbatch cluster/run_round1.slurm; sbatch cluster/run_round2.slurm
 # tables and figures
 python 4_simulation_study/summarize.py --results 4_simulation_study/results
 python 4_simulation_study/presentation_figs.py
+# real measured data
+python 5_real_data_study/ed_baseline.py                     # classical baseline
+python 5_real_data_study/real_pinn.py --enant 2 --model m3 --fit-D --seed 0
+sbatch cluster/run_real.slurm                               # all 80 runs
+python 5_real_data_study/summarize_real.py; python 5_real_data_study/real_figs.py
+python main_results/collect.py                              # the five exhibits
 \end{verbatim}}
 
 \end{document}
