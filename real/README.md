@@ -11,7 +11,7 @@ held-out run (OE3 for enantiomer 1, OE7 for enantiomer 2).
 | B1 | Same network, no physics | Is physics needed? |
 | M1, M1D | PANACHE: q\* a free output (published / fitted D) | Does the paper reproduce? Is its q\* a real isotherm? |
 | LANGD | q\* = Hc/(1+bc), H, b, D learned | Does assuming a formula help? |
-| MONOD | q\* increasing in c, learned by a small network, D learned | A shape constraint without a formula |
+| MONO, MONOD | q\* increasing in c, learned by a small network (published / fitted D) | A shape constraint without a formula |
 | M3, M3D | **Ours:** q\* = c·f(c), f > 0 a small network (published / fitted D) | Does our fix work on real data? |
 
 Metrics (all against measurements): outlet relative L2 error of the held-out run; learned isotherm
@@ -33,6 +33,6 @@ Run (from the repository root):
 ```bash
 python real/real_pinn.py --enant 2 --model m3 --fit-D --quick     # smoke test, 1–2 minutes
 python real/ed_baseline.py                                       # baselines
-sbatch darwin/run_real.slurm                                     # all 70 PINN runs on DARWIN
+sbatch darwin/run_real.slurm                                     # all 80 PINN runs on DARWIN
 python real/summarize_real.py && python real/real_figs.py        # table and figures
 ```

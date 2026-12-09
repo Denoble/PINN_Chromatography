@@ -1,6 +1,6 @@
 # Runs the real-data study on a laptop (Windows PowerShell), from the repository root:
-#   powershell -ExecutionPolicy Bypass -File real\run_laptop.ps1            # all 70 runs (~1 day)
-#   powershell -ExecutionPolicy Bypass -File real\run_laptop.ps1 -Seeds 1   # seed 0 only: 14 runs (~3-5 h)
+#   powershell -ExecutionPolicy Bypass -File real\run_laptop.ps1            # all 80 runs (~1 day)
+#   powershell -ExecutionPolicy Bypass -File real\run_laptop.ps1 -Seeds 1   # seed 0 only: 16 runs (~3-5 h)
 param([int]$Seeds = 5)
 python real/ed_baseline.py
 foreach ($line in Get-Content darwin/jobs_real.txt) {

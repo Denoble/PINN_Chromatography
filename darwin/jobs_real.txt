@@ -68,3 +68,13 @@
 --enant 2 --model m3 --fit-D --seed 2
 --enant 2 --model m3 --fit-D --seed 3
 --enant 2 --model m3 --fit-D --seed 4
+--enant 1 --model monotone --seed 0
+--enant 1 --model monotone --seed 1
+--enant 1 --model monotone --seed 2
+--enant 1 --model monotone --seed 3
+--enant 1 --model monotone --seed 4
+--enant 2 --model monotone --seed 0
+--enant 2 --model monotone --seed 1
+--enant 2 --model monotone --seed 2
+--enant 2 --model monotone --seed 3
+--enant 2 --model monotone --seed 4

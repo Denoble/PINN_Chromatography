@@ -239,7 +239,7 @@ python plots/presentation_figs.py                            # figures/presentat
 ```bash
 python real/real_pinn.py --enant 2 --model m3 --fit-D --quick   # smoke test, 1–2 minutes
 python real/ed_baseline.py                                     # ED model with the measured isotherm (~10 s)
-sbatch darwin/run_real.slurm                                   # 70 PINN runs: 2 enantiomers x 7 models x 5 seeds
+sbatch darwin/run_real.slurm                                   # 80 PINN runs: 2 enantiomers x 8 models x 5 seeds
 python real/summarize_real.py                                  # results/real/summary.md
 python real/real_figs.py                                       # figures/real/figR1-R3
 ```

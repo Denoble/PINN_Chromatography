@@ -22,10 +22,10 @@ from collections import defaultdict
 import numpy as np
 
 COLORS = {"ED-fitted": "#8A857B", "B1": "#A0451F", "M1": "#1F6FD1", "M1D": "#6FA3E6", "LANGD": "#B8860B",
-          "MONOD": "#1F6F78", "M3": "#4DB39A", "M3D": "#007D66"}
+          "MONOD": "#1F6F78", "MONO": "#7FB8BE", "M3": "#4DB39A", "M3D": "#007D66"}
 NAMES = {"ED-fitted": "ED + measured isotherm", "B1": "B1 no physics", "M1": "M1 free q*", "M1D": "M1 free q*, D fit",
-         "LANGD": "Langmuir, D fit", "MONOD": "Monotone, D fit", "M3": "M3", "M3D": "M3, D fit"}
-SHOW = ["ED-fitted", "B1", "M1", "M1D", "LANGD", "MONOD", "M3", "M3D"]
+         "LANGD": "Langmuir, D fit", "MONOD": "Monotone, D fit", "MONO": "Monotone", "M3": "M3", "M3D": "M3, D fit"}
+SHOW = ["ED-fitted", "B1", "M1", "M1D", "LANGD", "MONO", "MONOD", "M3", "M3D"]
 
 
 def load(results):
