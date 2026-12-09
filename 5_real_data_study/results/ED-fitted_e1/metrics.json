@@ -12,15 +12,15 @@
     "dispersion": "fitted"
   },
   "dispersion": {
-    "D_app": 0.016163503490528423,
-    "plates_N": 607.812483893541,
-    "plate_height_cm": 0.016452442595357275
+    "D_app": 0.016163503490528492,
+    "plates_N": 607.8124838935383,
+    "plate_height_cm": 0.016452442595357344
   },
   "runs": {
     "OE1": {
       "split": "train",
-      "relL2_outlet_vs_measured": 0.28244753049376026,
-      "peak_pred": 2.05513842348161,
+      "relL2_outlet_vs_measured": 0.2824475304937603,
+      "peak_pred": 2.0551384234816084,
       "peak_measured": 2.29649,
       "peak_time_pred": 9.325,
       "peak_time_measured": 9.325,
@@ -28,30 +28,30 @@
     },
     "OE2": {
       "split": "train",
-      "relL2_outlet_vs_measured": 0.228344109707014,
-      "peak_pred": 3.607334551301563,
+      "relL2_outlet_vs_measured": 0.22834410970701377,
+      "peak_pred": 3.6073345513015598,
       "peak_measured": 4.01758,
       "peak_time_pred": 9.775,
       "peak_time_measured": 9.35,
-      "mass_out_over_in_pred": 0.9999902789380514
+      "mass_out_over_in_pred": 0.9999902789380509
     },
     "OE4": {
       "split": "train",
-      "relL2_outlet_vs_measured": 0.316677490723398,
+      "relL2_outlet_vs_measured": 0.3166774907233981,
       "peak_pred": 5.057326597539723,
       "peak_measured": 5.41205,
       "peak_time_pred": 10.725,
       "peak_time_measured": 9.7,
-      "mass_out_over_in_pred": 0.9987852406398838
+      "mass_out_over_in_pred": 0.998785240639884
     },
     "OE3": {
       "split": "test",
       "relL2_outlet_vs_measured": 0.31339712857240104,
-      "peak_pred": 4.5307745868603675,
+      "peak_pred": 4.530774586860364,
       "peak_measured": 5.01712,
       "peak_time_pred": 10.275,
       "peak_time_measured": 9.5,
-      "mass_out_over_in_pred": 0.9998711721614963
+      "mass_out_over_in_pred": 0.9998711721614961
     }
   },
   "isotherm": {
