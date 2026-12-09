@@ -1,7 +1,6 @@
 # 1. First PINN prototype (two solutes, synthetic data)
 
-**Author: Stanley GodFrey.** Later fixes to the data loading (training on outlet curves, removing duplicated
-rows) by Gitansh Dandona.
+**Author: Stanley GodFrey.** 
 
 The project's first working physics-informed neural network for chromatography, written before the
 team turned to the PANACHE paper's own case studies. It treats a **binary mixture** (two competing solutes)
