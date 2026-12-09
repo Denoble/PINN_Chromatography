@@ -30,6 +30,7 @@ dispersion D and the plate number N = uL/(2D) it implies.
 | `ed_baseline.py` | ED-model baseline with the measured isotherm (about 10 s) |
 | `summarize_real.py` | `5_real_data_study/results/summary.md` and `.csv`, mean ± SD over seeds |
 | `real_figs.py` | `5_real_data_study/figures/figR1–R3` and `table_real.md` from the saved results |
+| `compare_with_exploration.py` | Side-by-side with `2_real_data_exploration/` on the same data: table, verdict (agree / which is better), `figures/figR4_comparison.png` |
 | `build_real_data.py`, `digitise/` | How `data/real/` was made |
 | `run_laptop.ps1` | Run everything on a Windows laptop |
 
