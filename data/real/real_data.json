@@ -1,0 +1,76 @@
+{
+  "column": {
+    "L_cm": 10.0,
+    "inner_diameter_cm": 1.0,
+    "flow_mL_per_min": 1.0,
+    "total_porosity": 0.648,
+    "u_cm_per_min": 1.964875841,
+    "D_app_published_cm2_per_min": 0.1071,
+    "stationary_phase": "Chiralpak AD (amylose tris(3,5-dimethylphenylcarbamate) on silica)",
+    "mobile_phase": "2-propanol",
+    "solute": "Troeger's base, pure enantiomers"
+  },
+  "runs": {
+    "1": {
+      "names": [
+        "OE1",
+        "OE2",
+        "OE3",
+        "OE4"
+      ],
+      "c0": [
+        5.52,
+        5.52,
+        5.52,
+        5.52
+      ],
+      "tau": [
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "train": [
+        "OE1",
+        "OE2",
+        "OE4"
+      ],
+      "test": "OE3",
+      "T": 12.5,
+      "dt": 0.025
+    },
+    "2": {
+      "names": [
+        "OE5",
+        "OE6",
+        "OE7",
+        "OE8"
+      ],
+      "c0": [
+        1.30825,
+        2.6165,
+        3.92475,
+        5.233
+      ],
+      "tau": [
+        2.0,
+        2.0,
+        2.0,
+        2.0
+      ],
+      "train": [
+        "OE5",
+        "OE6",
+        "OE8"
+      ],
+      "test": "OE7",
+      "T": 21.0,
+      "dt": 0.04
+    }
+  },
+  "sources": {
+    "measurements": "Mihlbachler, Kaczmarski, Seidel-Morgenstern, Guiochon, J. Chromatogr. A 955 (2002) 35-52",
+    "paper": "Subraveti, Li, Prasad, Rajendran, Ind. Eng. Chem. Res. 62 (2023) 5929-5944",
+    "released_data": "https://github.com/ArvindRajendran/ChromPANACHE (train_data.mat, GPL-3.0, commit caf2448)"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "config": {
+    "model": "ED-published",
+    "enant": 2,
+    "seed": 0,
+    "isotherm": "measured (cubic fit)",
+    "isotherm_coefficients": [
+      2.667200981646124,
+      0.7849164202725434,
+      -0.0900014944961135
+    ],
+    "dispersion": "published"
+  },
+  "dispersion": {
+    "D_app": 0.1071,
+    "plates_N": 91.73089827264239,
+    "plate_height_cm": 0.10901452169669178
+  },
+  "runs": {
+    "OE5": {
+      "split": "train",
+      "relL2_outlet_vs_measured": 0.750682061284295,
+      "peak_pred": 0.6125493719992531,
+      "peak_measured": 0.963043,
+      "peak_time_pred": 15.24,
+      "peak_time_measured": 17.04,
+      "mass_out_over_in_pred": 0.9999410050707518
+    },
+    "OE6": {
+      "split": "train",
+      "relL2_outlet_vs_measured": 0.5603024193760618,
+      "peak_pred": 1.1218095424687464,
+      "peak_measured": 1.83687,
+      "peak_time_pred": 16.52,
+      "peak_time_measured": 17.76,
+      "mass_out_over_in_pred": 0.9997606905061728
+    },
+    "OE8": {
+      "split": "train",
+      "relL2_outlet_vs_measured": 0.4403089460387429,
+      "peak_pred": 2.0526463922354257,
+      "peak_measured": 3.54768,
+      "peak_time_pred": 18.08,
+      "peak_time_measured": 17.04,
+      "mass_out_over_in_pred": 0.9969141092246668
+    },
+    "OE7": {
+      "split": "test",
+      "relL2_outlet_vs_measured": 0.4196318542666222,
+      "peak_pred": 1.590935811126932,
+      "peak_measured": 2.75016,
+      "peak_time_pred": 17.44,
+      "peak_time_measured": 17.64,
+      "mass_out_over_in_pred": 0.9990710383132885
+    }
+  },
+  "isotherm": {
+    "relL2_isotherm_vs_measured": NaN,
+    "isotherm_spread": 0.0,
+    "note": "uses the measured isotherm itself"
+  }
+}

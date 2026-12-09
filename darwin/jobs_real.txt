@@ -1,0 +1,70 @@
+--enant 1 --model data --seed 0
+--enant 1 --model data --seed 1
+--enant 1 --model data --seed 2
+--enant 1 --model data --seed 3
+--enant 1 --model data --seed 4
+--enant 1 --model free --seed 0
+--enant 1 --model free --seed 1
+--enant 1 --model free --seed 2
+--enant 1 --model free --seed 3
+--enant 1 --model free --seed 4
+--enant 1 --model free --fit-D --seed 0
+--enant 1 --model free --fit-D --seed 1
+--enant 1 --model free --fit-D --seed 2
+--enant 1 --model free --fit-D --seed 3
+--enant 1 --model free --fit-D --seed 4
+--enant 1 --model langmuir --fit-D --seed 0
+--enant 1 --model langmuir --fit-D --seed 1
+--enant 1 --model langmuir --fit-D --seed 2
+--enant 1 --model langmuir --fit-D --seed 3
+--enant 1 --model langmuir --fit-D --seed 4
+--enant 1 --model monotone --fit-D --seed 0
+--enant 1 --model monotone --fit-D --seed 1
+--enant 1 --model monotone --fit-D --seed 2
+--enant 1 --model monotone --fit-D --seed 3
+--enant 1 --model monotone --fit-D --seed 4
+--enant 1 --model m3 --seed 0
+--enant 1 --model m3 --seed 1
+--enant 1 --model m3 --seed 2
+--enant 1 --model m3 --seed 3
+--enant 1 --model m3 --seed 4
+--enant 1 --model m3 --fit-D --seed 0
+--enant 1 --model m3 --fit-D --seed 1
+--enant 1 --model m3 --fit-D --seed 2
+--enant 1 --model m3 --fit-D --seed 3
+--enant 1 --model m3 --fit-D --seed 4
+--enant 2 --model data --seed 0
+--enant 2 --model data --seed 1
+--enant 2 --model data --seed 2
+--enant 2 --model data --seed 3
+--enant 2 --model data --seed 4
+--enant 2 --model free --seed 0
+--enant 2 --model free --seed 1
+--enant 2 --model free --seed 2
+--enant 2 --model free --seed 3
+--enant 2 --model free --seed 4
+--enant 2 --model free --fit-D --seed 0
+--enant 2 --model free --fit-D --seed 1
+--enant 2 --model free --fit-D --seed 2
+--enant 2 --model free --fit-D --seed 3
+--enant 2 --model free --fit-D --seed 4
+--enant 2 --model langmuir --fit-D --seed 0
+--enant 2 --model langmuir --fit-D --seed 1
+--enant 2 --model langmuir --fit-D --seed 2
+--enant 2 --model langmuir --fit-D --seed 3
+--enant 2 --model langmuir --fit-D --seed 4
+--enant 2 --model monotone --fit-D --seed 0
+--enant 2 --model monotone --fit-D --seed 1
+--enant 2 --model monotone --fit-D --seed 2
+--enant 2 --model monotone --fit-D --seed 3
+--enant 2 --model monotone --fit-D --seed 4
+--enant 2 --model m3 --seed 0
+--enant 2 --model m3 --seed 1
+--enant 2 --model m3 --seed 2
+--enant 2 --model m3 --seed 3
+--enant 2 --model m3 --seed 4
+--enant 2 --model m3 --fit-D --seed 0
+--enant 2 --model m3 --fit-D --seed 1
+--enant 2 --model m3 --fit-D --seed 2
+--enant 2 --model m3 --fit-D --seed 3
+--enant 2 --model m3 --fit-D --seed 4

@@ -18,7 +18,25 @@ chromatography column from outlet concentration data. We go beyond reproduction 
    on every seed. Trained on converged data, M3 reaches field errors of 0.013 (component 1) and 0.034
    (component 2), below the paper's reported 0.04.
 
-**Report:** [`report/report.pdf`](report/report.pdf), a 16-page write-up of the project (LaTeX source in `report/`).
+**Report:** [`report/report.pdf`](report/report.pdf), a 16-page write-up of the simulation study (LaTeX source in `report/`).
+**Presentation:** [`presentation/Final_Presentation.pdf`](presentation/Final_Presentation.pdf), the 52-slide final presentation,
+covering the physics, the PINN methods, real measured chromatograms and the simulation study.
+
+## Project overview: three phases
+
+The project asks one question: *can a PINN learn what happens inside a chromatography column from what comes out of it?*
+
+| Phase | Data | What it showed |
+|---|---|---|
+| **1. Real chromatograms** | Measured overloaded-elution chromatograms of the two enantiomers of Tröger's base on Chiralpak AD (Mihlbachler et al., *J. Chromatogr. A* 955 (2002) 35–52; digitised in the PANACHE paper). Train on three runs, predict a held-out fourth (OE3, OE7). | The PANACHE replication reaches 0.087 / 0.067 relative L2 error on held-out OE7 (two seeds; published 0.08). Adding physics cuts the OE3 error from 1.624 (data only) to 0.073. A monotone-isotherm PINN beats a Langmuir PINN on all 8 runs. Warning signs inside the column: the free-q\* PINN's "isotherm" is not single-valued (spread 0.52 vs 0.03 with a built-in isotherm), the smallest training loss did not give the best prediction, and the plate count the PINN reports (92, 270 or 303) depends on the assumed isotherm. Nothing is measured inside a real column, so these cannot be checked on real data. |
+| **2. Simulation with an exact reference** (this repository's code) | The paper's simulated single-solute case study, with a converged DG solution as ground truth everywhere in the column. | Sections 1–3 below: the workbook data are smoothed, the free-q\* formulation is underdetermined, and M3 (q\* = c · f(c)) fixes it. |
+| **3. Two solutes** | Exploratory binary-mixture PINN (`chromatography_pinn.ipynb`). | The constrained form of q\* that became M3 was first written for the two-solute model. |
+
+Phase 1 was led by R. Shukla and its first results are in the presentation. The repository now contains the
+real data and code to redo Phase 1 reproducibly, with five seeds, a classical baseline and M3:
+`data/real/` (measured chromatograms and measured isotherms, see `data/real/README.md`) and `real/`
+(see `real/README.md` and section 5.6).
+
 
 ---
 
@@ -137,6 +155,9 @@ PINN_Chromatography/
 │   └── M1_comp2_workbook_seed0/   one laptop run (PyTorch 2.x on Windows)
 ├── figures/                   data and convergence figures; figures/presentation/ = final figures
 ├── report/                    project report: report.pdf, LaTeX source report.tex and its figures
+├── presentation/              final presentation (PDF)
+├── data/real/                 measured chromatograms and isotherms of Tröger's base enantiomers (real data)
+├── real/                      real-data study: PINNs and ED baseline on measured data, summary, figures
 └── chromatography_pinn.ipynb  exploratory binary-mixture PINN (see Known issues)
 ```
 
@@ -213,8 +234,26 @@ python m1/summarize.py --results results/darwin --all-runs   # results/darwin/su
 python plots/presentation_figs.py                            # figures/presentation/ (needs predictions.npz)
 ```
 
+### 5.6 Real-data study (measured chromatograms)
+
+```bash
+python real/real_pinn.py --enant 2 --model m3 --fit-D --quick   # smoke test, 1–2 minutes
+python real/ed_baseline.py                                     # ED model with the measured isotherm (~10 s)
+sbatch darwin/run_real.slurm                                   # 70 PINN runs: 2 enantiomers x 7 models x 5 seeds
+python real/summarize_real.py                                  # results/real/summary.md
+python real/real_figs.py                                       # figures/real/figR1-R3
+```
+
+Without a cluster: `powershell -ExecutionPolicy Bypass -File real\run_laptop.ps1 -Seeds 1` (seed 0 only).
+The data are built from the authors' released measurements and from digitised figures of the paper
+(validated to 0.6 % against the released data): `python real/build_real_data.py`.
+
 ## 6. Limitations and known issues
 
+- **Real data:** the enantiomer-1 curves and both measured isotherms are digitised from the paper's figures
+  (validated to 0.6 % on a run where the original data are available); the measured static isotherm does not
+  reproduce the elution curves exactly with the ED model, so it is an independent reference, not an exact truth.
+  Nothing is measured inside the real column, so interior (field) errors can only be assessed in simulation.
 - **Single components only.** The binary (two-component) case was not run with M3.
 - **One held-out experiment per component**, as in the paper.
 - **No like-for-like comparison with the paper's 0.04.** The paper's reference is not published; comparing against
