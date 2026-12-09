@@ -1,0 +1,9 @@
+case,model,D_ax,seed,q_spread_at_same_c,negative_c_fraction,min_c_g_per_L
+oe7,free,fixed,1234,0.522,0.0005,-0.150
+oe7,free,fixed,2025,0.909,0.0005,-0.104
+oe7,langmuir,fitted,1234,0.029,0.0002,-0.408
+oe7,langmuir,fitted,2025,0.029,0.0031,-0.326
+oe7,langmuir,fixed,1234,0.029,0.0159,-0.195
+oe7,mono,fitted,1234,0.029,0.0001,-0.170
+oe7,mono,fixed,1234,0.029,0.0036,-0.154
+oe7,mono,fixed,2025,0.029,0.0470,-0.339

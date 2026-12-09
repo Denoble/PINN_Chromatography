@@ -1,0 +1,11 @@
+it 500 loss 4.484e-02 heldout_outlet_L2 0.0881 (printed only) D 0.1071 t 169s
+it 1000 loss 3.094e-02 heldout_outlet_L2 0.0638 (printed only) D 0.1071 t 315s
+it 1500 loss 2.371e-02 heldout_outlet_L2 0.0702 (printed only) D 0.1071 t 465s
+it 2000 loss 1.984e-02 heldout_outlet_L2 0.0796 (printed only) D 0.1071 t 616s
+it 2500 loss 1.738e-02 heldout_outlet_L2 0.0840 (printed only) D 0.1071 t 771s
+it 3000 loss 1.545e-02 heldout_outlet_L2 0.0722 (printed only) D 0.1071 t 928s
+it 3500 loss 1.418e-02 heldout_outlet_L2 0.0741 (printed only) D 0.1071 t 1082s
+it 4000 loss 1.315e-02 heldout_outlet_L2 0.0765 (printed only) D 0.1071 t 1239s
+it 4500 loss 1.229e-02 heldout_outlet_L2 0.0756 (printed only) D 0.1071 t 1395s
+it 5000 loss 1.168e-02 heldout_outlet_L2 0.0738 (printed only) D 0.1071 t 1550s
+DONE oe3_free_seed1234: CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH; iterations 5247; final loss 1.137e-02; held-out outlet rel L2 0.0732; params {"D_ax_cm2_min": 0.1071000024676323, "D_ax_status": "assumed (enantiomer 2 value)", "N_apparent": 91.73089615912117}

@@ -1,0 +1,12 @@
+it 500 loss 2.053e-02 heldout_outlet_L2 0.1356 (printed only) D 0.0062 t 173s
+it 1000 loss 1.279e-02 heldout_outlet_L2 0.1348 (printed only) D 0.0071 t 333s
+it 1500 loss 9.747e-03 heldout_outlet_L2 0.1258 (printed only) D 0.0082 t 488s
+it 2000 loss 8.166e-03 heldout_outlet_L2 0.1297 (printed only) D 0.0089 t 646s
+it 2500 loss 7.093e-03 heldout_outlet_L2 0.1342 (printed only) D 0.0091 t 806s
+it 3000 loss 6.244e-03 heldout_outlet_L2 0.1300 (printed only) D 0.0091 t 965s
+it 3500 loss 5.538e-03 heldout_outlet_L2 0.1275 (printed only) D 0.0094 t 1126s
+it 4000 loss 4.942e-03 heldout_outlet_L2 0.1211 (printed only) D 0.0101 t 1286s
+it 4500 loss 4.522e-03 heldout_outlet_L2 0.1176 (printed only) D 0.0104 t 1442s
+it 5000 loss 4.156e-03 heldout_outlet_L2 0.1139 (printed only) D 0.0109 t 1599s
+it 5500 loss 3.884e-03 heldout_outlet_L2 0.1083 (printed only) D 0.0114 t 1722s
+DONE oe3_langmuir_fitD_seed1234: CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH; iterations 5926; final loss 3.697e-03; held-out outlet rel L2 0.1055; params {"D_ax_cm2_min": 0.01153486780822277, "D_ax_status": "fitted", "H": 1.7352099418640137, "b_L_per_g": 0.041905272752046585, "N_apparent": 851.7114689425891}

@@ -1,6 +1,6 @@
 # Troeger's base, enantiomer 1 (less retained), overload elution runs OE1-OE4 (Mihlbachler et al. 2002).
 # Outlet curves DIGITISED from Subraveti et al. 2023, Fig. 7(a) (OE1, OE2, OE4) and Fig. 8(a) (OE3);
-# zero before 7.0 min (ramp 7.0-7.5 min to the detector baseline), see real/build_real_data.py.
+# zero before 7.0 min (ramp 7.0-7.5 min to the detector baseline), see 5_real_data_study/build_real_data.py.
 # Units: time in min, concentrations in g/L. cin = inlet (rectangular pulse 5.52 g/L, 0.5/1/1.5/2 min).
 # Training runs OE1, OE2, OE4; held-out test run OE3 (as in the paper).
 t_min,cin_OE1,cout_OE1,cin_OE2,cout_OE2,cin_OE3,cout_OE3,cin_OE4,cout_OE4

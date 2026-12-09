@@ -1,0 +1,6 @@
+it 500 loss 2.941e-02 heldout_outlet_L2 0.2724 (printed only) D 0.1071 t 21s
+it 1000 loss 8.865e-04 heldout_outlet_L2 0.2437 (printed only) D 0.1071 t 41s
+it 1500 loss 3.204e-04 heldout_outlet_L2 0.4124 (printed only) D 0.1071 t 61s
+it 2000 loss 2.189e-04 heldout_outlet_L2 0.3894 (printed only) D 0.1071 t 82s
+it 2500 loss 1.762e-04 heldout_outlet_L2 0.3734 (printed only) D 0.1071 t 104s
+DONE oe7_data_seed2025: CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH; iterations 2661; final loss 1.608e-04; held-out outlet rel L2 0.4024; params {"D_ax_cm2_min": 0.1071000024676323, "D_ax_status": "released-code value (fitted by original authors)", "N_apparent": 91.73089615912117}
