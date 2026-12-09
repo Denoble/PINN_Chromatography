@@ -12,10 +12,9 @@
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage[font=small,labelfont=bf]{caption}
-\usepackage{subcaption}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usetikzlibrary{positioning,arrows.meta,calc}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \usepackage[capitalise,noabbrev]{cleveref}
 \usepackage{enumitem}
@@ -23,7 +22,6 @@
 \setlist{itemsep=2pt,topsep=4pt}
 
 \newtheorem{proposition}{Proposition}
-\newtheorem{remark}{Remark}
 \newcommand{\qs}{q^{*}}
 \newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
 \newcommand{\M}[1]{\textsf{#1}}
@@ -40,277 +38,115 @@
 
 \begin{abstract}
 \noindent
-Physics-informed neural networks (PINNs) have been proposed as a way to learn the adsorption isotherm of a chromatographic column from routine elution measurements, without assuming an isotherm model. We reproduce the isotherm-agnostic PINN framework PANACHE of Subraveti et al.\ (\emph{Ind.\ Eng.\ Chem.\ Res.}\ 2023) for the two single-solute case studies of its simulated data set, and extend it in three directions. First, we compute converged reference solutions of the equilibrium-dispersive model with a fourth-order nodal discontinuous Galerkin (DG) method, verified against an exact solution, and find that the published training data are a numerically smoothed solution of their own governing equation (relative $L^2$ difference at the outlet 6--17\%). Second, we show analytically and numerically that the PANACHE formulation, in which the adsorbed-phase concentration $\qs$ is a free network output, is underdetermined: for any concentration field that matches the boundary data there is a $\qs$ that makes the PDE residual vanish identically. Consistently, for the anti-Langmuir component the reproduced PINN fits the measured outlet curve to 4\% but has an interior field error of $0.28\pm0.16$ over five seeds, and its inferred ``isotherm'' is not a function of concentration. This failure persists when the network is trained on exact data. Third, we propose a one-line remedy, $\qs = c\,f(c)$ with $f$ a small positive neural network, which keeps the method isotherm-agnostic but makes the inverse problem well posed. It reduces the anti-Langmuir field error to $0.042\pm0.015$ and the isotherm error from $0.14$ to $0.006$, on every seed. Trained on converged data, the constrained PINN reaches field errors of $0.013$ and $0.034$ for the two components, below the $0.04$ reported in the original study, against a stricter reference. A data-only network, a Gaussian process and adaptive loss weighting are included as baselines and ablations.
-
-\medskip\noindent\textbf{Keywords:} physics-informed neural networks; nonlinear chromatography; adsorption isotherm; inverse problems; identifiability; discontinuous Galerkin
+PANACHE \citep{Subraveti2023} is a physics-informed neural network (PINN) that learns the adsorption isotherm of a chromatographic column from elution measurements without assuming an isotherm formula: the network outputs the fluid and the adsorbed concentrations, and the isotherm is read off afterwards. We reproduce it on the paper's simulated and real data and ask whether that isotherm is physical. It is not guaranteed to be: with the adsorbed concentration $\qs$ a free output, any concentration field that matches the measurements makes the PDE residual vanish, so the inverse problem is underdetermined. Against converged reference solutions (which also show that the published training data are numerically smoothed), the reproduced PINN fits the outlet of an anti-Langmuir solute to 4\% but has an interior error of $0.28\pm0.16$ and a ``isotherm'' that is not a function of concentration. Writing $\qs=c\,f(c)$ with $f$ a small positive network keeps the method formula-free and makes the problem well posed: interior error $0.042\pm0.015$, isotherm error 0.006, on every seed. On the paper's measured chromatograms the same holds: both formulations predict the held-out runs as reported (0.027--0.075), but only the constrained one, with a learned dispersion, gives a single isotherm, within 0.06 of the independently measured one.
 \end{abstract}
 
 %=====================================================================
 \section{Introduction}
 %=====================================================================
-Preparative liquid chromatography is a central separation step in pharmaceutical and fine-chemical manufacturing. Its design rests on a mathematical model of the column, most often the equilibrium-dispersive (ED) model, whose only material-specific closure is the adsorption isotherm $\qs(c)$: the amount adsorbed on the stationary phase in equilibrium with a fluid-phase concentration $c$ \citep{Guiochon2006}. The isotherm controls the retention times, the shapes of the elution bands and ultimately the achievable purity and productivity. Measuring it is laborious; classical approaches either fit a parametric model (Langmuir, bi-Langmuir, anti-Langmuir, \dots) to elution profiles or use dedicated experiments such as frontal analysis or elution by characteristic points \citep{Guiochon2006}.
+The adsorption isotherm $\qs(c)$, the amount adsorbed in equilibrium with a fluid concentration $c$, is the one material-specific input of chromatography models, and measuring it is laborious \citep{Guiochon2006}. PINNs \citep{Raissi2019,Karniadakis2021} offer a shortcut: fit a network to a few elution profiles with the governing PDE as a soft constraint, and learn the unknown closure on the way. PANACHE \citep{Subraveti2023} does this without assuming any isotherm formula and reports about 4\% error on unseen experiments.
 
-Physics-informed neural networks \citep{Raissi2019,Karniadakis2021} offer an attractive alternative: a neural network represents the concentration field, the governing partial differential equation (PDE) enters the training loss as a residual, and unknown model components can be learned jointly from sparse measurements. Subraveti, Li, Prasad and Rajendran \citep{Subraveti2023} proposed PANACHE, a PINN for nonlinear chromatography in which the network outputs both the fluid concentration $c$ and the adsorbed concentration $\qs$ over space and time. Because no isotherm equation is imposed, the method is \emph{isotherm-agnostic}: after training, the isotherm is read off by plotting the network's $\qs$ against its $c$. Trained on three elution experiments per solute, PANACHE was reported to predict an unseen experiment with a relative error of about 4\% and to recover the underlying isotherms.
-
-This report describes a reproduction and extension of PANACHE for the two single-solute case studies of its simulated data set (a Langmuir and an anti-Langmuir solute). Our contributions are:
+A good fit to the measurements, however, does not by itself show that the learned physics is right. We therefore evaluate PANACHE where the truth is known everywhere in the column (simulated data with converged reference solutions), and on its real measurements against an independently measured isotherm. The report's takeaways are:
 \begin{enumerate}
-\item \textbf{A converged reference.} We solve the ED model with a high-order nodal discontinuous Galerkin method, verify its convergence order against an exact solution, and use it as ground truth for every metric. This reveals that the published training data are numerically smoothed (\cref{sec:data}).
-\item \textbf{An identifiability analysis.} We prove that the PANACHE loss places no constraint on the concentration field beyond the measured data when $\qs$ is a free output (\cref{prop:free}), and we observe the predicted failure mode: correct outlet curves with wrong interior fields and non-functional ``isotherms'' (\cref{sec:m1}).
-\item \textbf{A remedy.} Writing $\qs = c\,f(c)$ restores a well-posed problem while keeping the method isotherm-agnostic. It is accurate and robust across random seeds, and with converged data it surpasses the originally reported accuracy (\cref{sec:m3,sec:clean}).
-\item \textbf{A reproducible study.} Five models, two training data sets and five random seeds (66 PINN trainings and two Gaussian-process fits), with all code, configurations and per-run metrics in a public repository.
+\item \textbf{The published formulation is underdetermined.} Its outlet fit is good, but the interior field and the learned isotherm can be wrong, depending on the random seed (\cref{prop:free}, \cref{fig:field}).
+\item \textbf{A one-line constraint fixes it.} $\qs=c\,f(c)$ recovers field and isotherm on every seed, and on real data gives an isotherm that agrees with the measured one (\cref{tab:sim,tab:real}).
+\item \textbf{Outlet error is not a test of physics.} A network without any PDE fits held-out outlets as well as every PINN, on both simulated and real data.
 \end{enumerate}
 
 %=====================================================================
-\section{Background}
+\section{Problem and data}
 %=====================================================================
-\subsection{The equilibrium-dispersive model}
-For a single solute, the ED model of a column of length $L$ reads \citep{Guiochon2006,Subraveti2023}
+\paragraph{Model.} For a single solute, the equilibrium-dispersive (ED) model of a column of length $L$ is
 \begin{equation}
-\pd{c}{t} + F\,\pd{\qs}{t} + v\,\pd{c}{z} = D\,\frac{\partial^2 c}{\partial z^2},
-\qquad 0<z<L,\ 0<t\le T,
-\qquad F=\frac{1-\varepsilon}{\varepsilon},
+\pd{c}{t} + F\,\pd{\qs}{t} + v\,\pd{c}{z} = D\,\frac{\partial^2 c}{\partial z^2},\qquad F=\frac{1-\varepsilon}{\varepsilon},
 \label{eq:ed}
 \end{equation}
-where $v$ is the interstitial velocity, $\varepsilon$ the total porosity and $D$ an apparent axial dispersion coefficient that lumps axial dispersion and mass-transfer resistance. The column is initially clean, $c(z,0)=\qs(z,0)=0$; the inlet concentration is prescribed, $c(0,t)=c_{\mathrm{in}}(t)$, and $\partial c/\partial z=0$ at the outlet. The measured quantity is the elution profile $c_{\mathrm{out}}(t)=c(L,t)$.
+with velocity $v$, porosity $\varepsilon$ and apparent dispersion $D$; the column is initially clean, the inlet concentration $c_{\mathrm{in}}(t)$ is given, $\partial_z c=0$ at the outlet, and the measurement is the outlet profile $c(L,t)$.
 
-The simulated case study of \citep{Subraveti2023} uses single-solute isotherms of the form
+\paragraph{PANACHE.} One network per solute maps $(\bar z,\bar t,\zeta)\mapsto(\bar c,\bar q)$ (scaled position, time and concentrations; $\zeta$ is the injection time or feed concentration that varies between experiments). With the scaled residual
 \begin{equation}
-\qs(c) = \frac{H\,c}{1+p\,b\,c},\qquad p=+1\ \text{(Langmuir)},\quad p=-1\ \text{(anti-Langmuir)}.
-\label{eq:iso}
-\end{equation}
-The parameters are collected in \cref{tab:params}. The P\'eclet number $vL/D\approx 7{,}200$ is large, so the model is close to the hyperbolic limit: a Langmuir solute develops a sharp (self-sharpening) front and a diffuse rear, and an anti-Langmuir solute the reverse. Such near-discontinuities are difficult for both numerical schemes and neural networks.
-
-\begin{table}[!htb]
-\centering
-\caption{Parameters of the simulated single-solute case studies \citep{Subraveti2023}.}
-\label{tab:params}
-\small
-\begin{tabular}{lll}
-\toprule
-Quantity & Symbol & Value \\
-\midrule
-Column length & $L$ & 25 cm \\
-Interstitial velocity & $v$ & 0.2507 cm/s \\
-Total porosity (phase ratio) & $\varepsilon$ ($F$) & 0.4 (1.5) \\
-Apparent dispersion & $D$ & $8.7\times10^{-4}$ cm$^2$/s ($vL/D\approx7{,}200$) \\
-Time window, sampling & $T$, $\Delta t$ & 600 s, 1 s \\
-Component 1 isotherm (Langmuir) & $H_1, b_1$ & 1, 0.1 mL/mg \\
-Component 2 isotherm (anti-Langmuir) & $H_2, b_2$ & 1.19$^{a}$, 0.1 mL/mg \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-\footnotesize $^{a}$Table S1 of \citep{Subraveti2023} lists $H_2=2$, but the published data (and Fig.~5b of the paper) are reproduced only with $H_2\approx1.19$, which we use throughout.
-\end{table}
-
-\subsection{The PANACHE framework}
-\label{sec:panache}
-PANACHE \citep{Subraveti2023} trains one fully connected network per solute,
-\begin{equation}
-(\bar z,\bar t,\zeta)\ \longmapsto\ \big(\bar c,\ \bar q\big),\qquad
-\bar z=\frac{z}{L},\quad \bar t=\frac{t}{t_0},\quad \bar c=\frac{c}{c^0},\quad \bar q=\frac{\qs}{c^0},
-\label{eq:net}
-\end{equation}
-where $c^0$ is the feed concentration of the experiment, $t_0=T$, and $\zeta$ is the injection parameter that varies between experiments (here the injection time $\tau$ for component 1 and the feed concentration $c^0$ for component 2), so that a single network represents all experiments. In these variables \cref{eq:ed} becomes
-\begin{equation}
-r \;=\; \pd{\bar c}{\bar t} + \nu_1 \pd{\bar c}{\bar z} - \nu_2 \frac{\partial^2\bar c}{\partial\bar z^2} + \nu_3 \pd{\bar q}{\bar t} = 0,
+r = \pd{\bar c}{\bar t} + \nu_1 \pd{\bar c}{\bar z} - \nu_2 \frac{\partial^2\bar c}{\partial\bar z^2} + \nu_3 \pd{\bar q}{\bar t},
 \label{eq:residual}
 \end{equation}
-with $\nu_1=v t_0/L=6.017$, $\nu_2=D t_0/L^2=8.35\times10^{-4}$ and $\nu_3=F=1.5$.
-For each training experiment $k$, the loss combines the initial condition, the inlet data, the outlet (elution) data and the PDE residual at $N_r$ collocation points:
-\begin{equation}
-\mathcal{L}_k = \frac{1}{N_0}\sum_{i}\big(\bar c_i^2+\bar q_i^2\big)\Big|_{\bar t=0}
-+ \frac{1}{N_b}\sum_{i}\big(\bar c(0,\bar t_i)-\bar c_{\mathrm{in},i}\big)^2
-+ \frac{\lambda}{N_b}\sum_{i}\big(\bar c(1,\bar t_i)-\bar c_{\mathrm{out},i}\big)^2
-+ \frac{1}{N_r}\sum_{j} r_j^2,
-\label{eq:loss}
-\end{equation}
-and the total loss $\mathcal{L}=\sum_k\mathcal{L}_k$ is minimised over the network weights. The isotherm is never parameterised; it is recovered from the pairs $(c,\qs)$ predicted by the trained network.
+the loss is the sum over training experiments of mean squared errors of the initial condition, the inlet data, the outlet data and $r$ at 5{,}000 collocation points. The isotherm is read off from the predicted pairs $(c,\qs)$.
 
-\subsection{Data}
-\label{sec:datadesc}
-The authors' public supporting information \citep{Subraveti2023} contains a workbook of simulated elution data, generated with the ED model and a ``noise-free'' known isotherm, for three training experiments and one test experiment per solute (\cref{tab:runs}), sampled every second over 600 s. We refer to these data as the \emph{workbook}. Following the paper, the test experiment is never used for training; it lies inside the range of the training experiments.
-
-\begin{table}[!htb]
-\centering
-\caption{Experiments of the single-solute case studies, and the relative $L^2$ difference between the published (workbook) elution profile and our converged DG solution of the same problem.}
-\label{tab:runs}
-\small
-\begin{tabular}{llcccc}
-\toprule
-Solute & Experiment & Split & $c^0$ (mg/mL) & $\tau$ (s) & $\|c^{\mathrm{wb}}_{\mathrm{out}}-c^{\mathrm{DG}}_{\mathrm{out}}\|/\|c^{\mathrm{DG}}_{\mathrm{out}}\|$\\
-\midrule
-\multirow{4}{*}{1 (Langmuir)}      & exp.\,1 & train & 2.5 & 96.4 & 0.085\\
-                                   & exp.\,2 & train & 2.5 & 21.1 & 0.173\\
-                                   & exp.\,3 & train & 2.5 & 44.2 & 0.135\\
-                                   & test    & test  & 2.5 & 50.0 & 0.125\\
-\midrule
-\multirow{4}{*}{2 (anti-Langmuir)} & exp.\,1 & train & 2.087 & 100 & 0.068\\
-                                   & exp.\,2 & train & 3.387 & 100 & 0.069\\
-                                   & exp.\,3 & train & 0.715 & 100 & 0.061\\
-                                   & test    & test  & 1.500 & 100 & 0.067\\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Data.} \emph{Simulated:} the paper's workbook \citep{Subraveti2023} holds outlet curves of a Langmuir solute (component~1) and an anti-Langmuir solute (component~2, $\qs=Hc/(1-bc)$), three training and one held-out experiment each, generated with \cref{eq:ed} at $vL/D\approx7{,}200$ (sharp fronts). \emph{Measured:} overload elution of the two enantiomers of Tröger's base on Chiralpak AD \citep{Mihlbachler2002}, four runs each; OE3 (enantiomer~1) and OE7 (enantiomer~2) are held out, as in the paper. The enantiomer-2 curves are those released with the authors' code; we digitised the enantiomer-1 curves and the independently measured isotherm points from the paper's figures (agreement with the authors' own digitised curves: 1.5--2.6\%).
 
 %=====================================================================
 \section{Methods}
 %=====================================================================
-\subsection{High-order DG reference solutions}
-\label{sec:dg}
-To evaluate any model against the true solution of \cref{eq:ed}, and not only at the outlet, we need converged space--time fields. We write the model in conservative form with the total concentration $u=c+F\qs(c)$,
+\paragraph{Exact reference.} We solve \cref{eq:ed} with a nodal discontinuous Galerkin method \citep{Hesthaven2008} (polynomial degree 3, 1{,}000 elements, upwind and LDG fluxes \citep{Cockburn1998}, SSP-RK3 \citep{Gottlieb2001}). It converges at fourth order against an exact linear solution \citep{OgataBanks1961} and is self-converged to $10^{-5}$ on the paper's problems, so it serves as ground truth for the field $c(z,t)$ and for the isotherm.
+
+\paragraph{Why PANACHE is underdetermined.}
+\begin{proposition}
+\label{prop:free}
+For any smooth field $\bar c$ with $\bar c(\bar z,0)=0$, the choice $\bar q(\bar z,\bar t)=-\nu_3^{-1}\int_0^{\bar t}(\partial_{\bar t}\bar c+\nu_1\partial_{\bar z}\bar c-\nu_2\partial_{\bar z\bar z}\bar c)\,\mathrm{d}s$ gives $r\equiv0$ and $\bar q(\bar z,0)=0$. Hence every field that matches the initial, inlet and outlet data is a global minimiser of the PANACHE loss.
+\end{proposition}
+\noindent(Differentiate under the integral.) The PDE term thus carries no information about the interior; only the network's implicit bias selects a solution, and $\qs$ is a function of $(z,t)$, not necessarily of $c$.
+
+\paragraph{The fix (\M{M3}).} We let the main network output only $\bar c$ and set
 \begin{equation}
-\pd{u}{t} + v\,\pd{c(u)}{z} = D\,\frac{\partial^2 c(u)}{\partial z^2},
-\end{equation}
-where $c(u)$ is obtained from the quadratic $p b c^2+(1+FH-pbu)c-u=0$ in the cancellation-free form $c=2u/\big(B+\sqrt{B^2+4pbu}\big)$, $B=1+FH-pbu$, valid for both isotherm types. We discretise in space with the nodal DG method \citep{Hesthaven2008}: $K$ uniform elements, Legendre polynomials of degree $N$ on Gauss--Lobatto--Legendre nodes, an upwind flux for convection, and the local DG (LDG) method with alternating fluxes for diffusion \citep{Cockburn1998}, with a penalty term enforcing the Dirichlet inlet. Time integration uses the strong-stability-preserving third-order Runge--Kutta method \citep{Gottlieb2001} with $\Delta t=\min\!\big(0.3\,h/(v(2N+1)),\,h^2/(D(N+1)^4)\big)$, subdivided to land on the 1-s output grid. A Zhang--Shu positivity limiter \citep{Zhang2010} is available, but at the reference resolution undershoots are below $10^{-12}$ and the limiter degraded the convergence order, so it is switched off. The reference resolution is $K=1000$, $N=3$ ($h=0.025$ cm, 3{,}001 nodes). One 600-s run takes about two minutes on one core, and the global mass balance closes to $10^{-11}$ (relative).
-
-\paragraph{Verification.} Two studies confirm convergence (\cref{fig:conv}, \cref{tab:conv}). (i) With a linear isotherm ($b=0$) and a smooth inlet pulse $c_{\mathrm{in}}=c^0\sin^2(\pi t/\tau)$, the equation reduces to $R\,c_t+v c_z=D c_{zz}$ ($R=1+FH$), whose solution on a semi-infinite domain is the convolution of the inlet with the derivative of the Ogata--Banks step response \citep{OgataBanks1961}. The $L^1$ error converges at the optimal rates $N+1$ for $N=1,2,3$. (ii) On the paper's nonlinear problem, self-convergence against $K=1000$ shows that $N=3$ approaches fourth order once the fronts are resolved; at $K=500$ the relative $L^1$ error is $1.0\times10^{-5}$ (component 1) and $5.2\times10^{-5}$ (component 2), so the $K=1000$ reference is accurate to well below $10^{-4}$.
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=\textwidth]{convergence.png}
-\caption{Convergence of the DG solver. (a) Linear isotherm with a smooth inlet pulse, against the exact solution; dotted lines have slope $N+1$. (b) The paper's nonlinear problem (training experiment 2 of each solute, profile at $t=150$ s and $250$ s), relative $L^1$ error against $K=1000$.}
-\label{fig:conv}
-\end{figure}
-
-\begin{table}[!htb]
-\centering
-\caption{$L^1$ errors of the DG solver and observed orders. Left: linear test against the exact solution ($N=3$). Right: paper problem, relative $L^1$ error against $K=1000$ ($N=3$).}
-\label{tab:conv}
-\small
-\begin{tabular}{rcc@{\hspace{2.2em}}rcccc}
-\toprule
-\multicolumn{3}{c}{Linear test, exact solution} & \multicolumn{5}{c}{Paper problem, self-convergence}\\
-\cmidrule(r){1-3}\cmidrule(l){4-8}
-$K$ & $L^1$ error & order & $K$ & comp.\,1 & order & comp.\,2 & order\\
-\midrule
-12  & $7.47\times10^{-4}$ & --   & 125 & $3.31\times10^{-3}$ & --   & $2.63\times10^{-3}$ & --\\
-24  & $4.45\times10^{-5}$ & 4.07 & 250 & $2.26\times10^{-4}$ & 3.87 & $5.71\times10^{-4}$ & 2.20\\
-48  & $2.91\times10^{-6}$ & 3.93 & 500 & $1.01\times10^{-5}$ & 4.49 & $5.16\times10^{-5}$ & 3.47\\
-96  & $1.82\times10^{-7}$ & 4.00 &     &                     &      &                     &     \\
-192 & $1.14\times10^{-8}$ & 4.00 &     &                     &      &                     &     \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Models}
-\label{sec:models}
-All PINNs share the PANACHE setup of \cref{sec:panache}: inputs mapped to $[-1,1]$, five hidden layers of 100 $\tanh$ units, Xavier initialisation \citep{Glorot2010}, $N_0=101$ initial-condition points, $N_b=601$ boundary points per experiment, $N_r=5{,}000$ Latin-hypercube collocation points per experiment \citep{McKay1979}, $\lambda=1$. They differ only in how $\qs$ is represented and how the loss is weighted (\cref{fig:arch,tab:models}).
-
-\begin{description}[leftmargin=1.2em]
-\item[\M{M1} (PANACHE reproduction).] The network outputs $(\bar c,\bar q)$, with $\bar q$ a free output, exactly as in \cref{eq:net}.
-\item[\M{M3} (constrained isotherm, ours).] The main network outputs only $\bar c$, and
-\begin{equation}
-\bar q = \bar c\;\mathrm{softplus}\big(g(\hat c)\big),\qquad \hat c = 2\,c/c_{\mathrm{ref}} - 1,\qquad c = c^0\,\bar c,
+\qs = c\,\mathrm{softplus}\big(g(c)\big),
 \label{eq:m3}
 \end{equation}
-where $g$ is a small network (two hidden layers of 32 $\tanh$ units) of the \emph{physical} concentration, $c_{\mathrm{ref}}=3.5$ mg/mL is the largest feed concentration, and the softplus keeps $\qs\ge0$. Thus $\qs=c\,f(c)$ with $f>0$ arbitrary: any isotherm with $\qs(0)=0$ and finite initial slope can be represented, so the method remains isotherm-agnostic, but $\qs$ can depend on $c$ only. This design generalises the adsorption network of our exploratory binary-mixture model to a single solute. In the residual \cref{eq:residual}, $\partial\bar q/\partial\bar t$ is obtained by automatic differentiation through $g$.
-\item[\M{M2} (adaptive loss weights).] \M{M1} with the learning-rate-annealing weights of Wang, Teng and Perdikaris \citep{Wang2021}: every 10 Adam iterations, the weight $\lambda_i$ of each data term $\mathcal{L}_i$ is moved towards $\hat\lambda_i=\max|\nabla_\theta\mathcal{L}_r|\,/$ $\overline{|\nabla_\theta\mathcal{L}_i|}$ (ratio of the largest residual gradient to the mean data gradient) with a moving-average factor $0.9$, and the weights are frozen during L-BFGS. A milder variant (\M{M2mean}) uses the mean instead of the maximum.
-\item[\M{B1} (data only).] The \M{M1} network with the PDE term removed: it fits the initial, inlet and outlet data and interpolates in $\zeta$.
-\item[\M{B2} (Gaussian process).] A Gaussian-process regression \citep{Rasmussen2006} of the outlet curve on $(\bar t,\zeta)$ with a constant $\times$ anisotropic squared-exponential kernel plus white noise, hyperparameters by maximum marginal likelihood (five restarts). It predicts only the outlet curve.
-\item[\M{B0} (mechanistic reference).] The DG solver of \cref{sec:dg} with the true isotherm, used as ground truth.
-\end{description}
+with $g$ a small network ($2\times32$). Any isotherm with $\qs(0)=0$ and a finite initial slope is representable, so no formula is assumed, but $\qs$ can depend on $c$ only. The residual becomes a scalar conservation law with one unknown function of one variable, which the outlet profiles determine: concentrations travel at speeds set by $\qs{}'(c)$, the principle of the classical elution-by-characteristic-points method \citep{Guiochon2006}. The diagram below contrasts the two formulations.
 
 \begin{figure}[!htb]
 \centering
-\resizebox{0.95\textwidth}{!}{%
-\begin{tikzpicture}[
-  node distance=6mm and 9mm, >={Stealth[length=2.2mm]},
-  box/.style={draw, rounded corners=2pt, minimum height=7mm, align=center, font=\small, fill=#1},
-  box/.default=white]
-% ---- M1
+\resizebox{0.86\textwidth}{!}{%
+\begin{tikzpicture}[node distance=6mm and 9mm, >={Stealth[length=2.2mm]},
+  box/.style={draw, rounded corners=2pt, minimum height=7mm, align=center, font=\small, fill=#1}, box/.default=white]
 \node[font=\bfseries\small] (t1) at (0,0) {M1: PANACHE (free $q^*$)};
 \node[box=blue!6, below=4mm of t1, minimum width=34mm] (in1) {$(\bar z,\ \bar t,\ \zeta)$};
-\node[box=blue!12, below=of in1, minimum width=34mm] (nn1) {MLP $5\times100$, $\tanh$};
+\node[box=blue!12, below=of in1, minimum width=34mm] (nn1) {MLP};
 \node[box=orange!15, below left=6mm and -14mm of nn1, minimum width=14mm] (c1) {$\bar c$};
 \node[box=orange!15, below right=6mm and -14mm of nn1, minimum width=14mm] (q1) {$\bar q$};
 \draw[->] (in1) -- (nn1); \draw[->] (nn1) -- (c1); \draw[->] (nn1) -- (q1);
-\node[below=5mm of $(c1)!0.5!(q1)$, font=\footnotesize, align=center, text width=52mm] {two independent fields:\\ $q^*$ need not be a function of $c$};
-% ---- M3
+\node[below=5mm of $(c1)!0.5!(q1)$, font=\footnotesize, align=center] {two independent fields};
 \node[font=\bfseries\small] (t3) at (7.4,0) {M3: ours ($q^*=c\,f(c)$)};
 \node[box=blue!6, below=4mm of t3, minimum width=34mm] (in3) {$(\bar z,\ \bar t,\ \zeta)$};
-\node[box=blue!12, below=of in3, minimum width=34mm] (nn3) {MLP $5\times100$, $\tanh$};
+\node[box=blue!12, below=of in3, minimum width=34mm] (nn3) {MLP};
 \node[box=orange!15, below=6mm of nn3, minimum width=14mm] (c3) {$\bar c$};
 \node[box=green!12, right=16mm of c3, minimum width=22mm] (g3) {$g$: MLP $2\times32$};
-\node[box=orange!15, below=6mm of g3, minimum width=36mm] (q3) {$\bar q=\bar c\,\mathrm{softplus}(g(c))$};
-\draw[->] (in3) -- (nn3); \draw[->] (nn3) -- (c3); \draw[->] (c3) -- node[above,font=\scriptsize]{$c=c^0\bar c$} (g3); \draw[->] (g3) -- (q3);
-\draw[->] (c3) |- (q3);
-\node[below=3mm of q3, font=\footnotesize, align=center, text width=60mm] {one field $c$ and one function\\ $f$ of one variable};
+\node[box=orange!15, below=6mm of g3, minimum width=36mm] (q3) {$q^*=c\,\mathrm{softplus}(g(c))$};
+\draw[->] (in3) -- (nn3); \draw[->] (nn3) -- (c3); \draw[->] (c3) -- (g3); \draw[->] (g3) -- (q3); \draw[->] (c3) |- (q3);
+\node[below=3mm of q3, font=\footnotesize] {one field and one function of $c$};
 \end{tikzpicture}}
-\caption{Network structure of the PANACHE formulation (\M{M1}) and of the constrained formulation proposed here (\M{M3}). Both are trained with the same loss \cref{eq:loss}; in \M{M3} the residual involves $\partial_t\,[\,c f(c)\,]$.}
-\label{fig:arch}
+\caption*{The published formulation (\M{M1}) and ours (\M{M3}); both use the same loss.}
 \end{figure}
 
-\begin{table}[!htb]
-\centering
-\caption{Training and evaluation protocol (identical for all PINNs unless stated).}
-\label{tab:models}
-\small
-\begin{tabular}{@{}lp{0.72\textwidth}@{}}
-\toprule
-Item & Setting\\
-\midrule
-Network & 5 hidden layers $\times$ 100 $\tanh$ units; \M{M3}: plus $g$ with 2 $\times$ 32 $\tanh$ units\\
-Points per experiment & 101 initial, 601 inlet, 601 outlet, 5{,}000 Latin-hypercube collocation\\
-Optimiser & Adam, 300 iterations, learning rate $10^{-3}$; then L-BFGS (strong Wolfe line search, history 50, at most 6{,}000 iterations) \citep{Kingma2015,Liu1989}\\
-Precision & float32 (one float64 ablation, \M{M1fp64})\\
-Training data & workbook outlet curves (as in the paper), or converged DG outlet curves\\
-Seeds & 5 per model, component and training data set\\
-Hardware & DARWIN cluster (UD), 8 CPU cores per run; PyTorch 2.6\\
-Metrics (test experiment) & relative $L^2$ errors of the field $c(z,t)$ and the outlet $c(L,t)$ against DG; outlet error against the workbook; isotherm error $\|\qs_{\mathrm{NN}}-\qs\|/\|\qs\|$ and the share of points with $|\qs_{\mathrm{NN}}-\qs|\le0.05\,\qs$, on field points with $c>0.02\,c^0$\\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Baselines and variants.} \M{B1}: the same network without the PDE term. \M{B2}: a Gaussian process \citep{Rasmussen2006} of the outlet curve. \M{M2}: \M{M1} with adaptive loss weights \citep{Wang2021}. On real data we add two other ways to constrain $\qs$: a Langmuir PINN ($\qs=Hc/(1+bc)$, $H,b$ learned) and a monotone PINN ($\qs=\int_0^c s$, $s>0$ a network), and a classical baseline: the ED model with the measured isotherm. On real data every PINN is trained with the published dispersion ($D=0.1071$ cm$^2$/min) and with $D$ learned.
 
-\subsection{Identifiability of the two formulations}
-\label{sec:ident}
-The difference between \M{M1} and \M{M3} is not cosmetic. With $\qs$ a free output, the PDE residual can always be made zero by a suitable choice of $\qs$, whatever the concentration field.
-
-\begin{proposition}
-\label{prop:free}
-Let $\bar c\in C^{2,1}([0,1]\times[0,1])$ be any field with $\bar c(\bar z,0)=0$, and define
-\[
-\bar q(\bar z,\bar t) \;=\; -\frac{1}{\nu_3}\int_0^{\bar t}\Big(\partial_{\bar t}\bar c+\nu_1\partial_{\bar z}\bar c-\nu_2\partial_{\bar z\bar z}\bar c\Big)(\bar z,s)\,\mathrm{d}s .
-\]
-Then $r\equiv0$ and $\bar q(\bar z,0)=0$. Consequently, the infimum of the PANACHE loss \cref{eq:loss} over pairs $(\bar c,\bar q)$ equals the infimum of its data terms over $\bar c$ alone, and every concentration field that matches the initial, inlet and outlet data exactly is a global minimiser.
-\end{proposition}
-\begin{proof}
-Differentiating under the integral gives $\nu_3\,\partial_{\bar t}\bar q=-(\partial_{\bar t}\bar c+\nu_1\partial_{\bar z}\bar c-\nu_2\partial_{\bar z\bar z}\bar c)$, i.e.\ $r=0$; the initial value follows from the empty integral. The remaining loss terms do not involve $\bar q$.
-\end{proof}
-
-In the continuous limit, the PDE therefore carries \emph{no} information about the interior of the column: the inverse problem is underdetermined, and the PINN can at best be regularised by the implicit bias of the network (both outputs share hidden layers and must remain smooth enough to be represented). This explains why \M{M1} may still work in some cases, and predicts that which interior solution it finds will depend on the random seed. It also implies that the recovered pairs $(c,\qs)$ need not lie on a curve: $\qs$ is a function of $(z,t)$, not of $c$.
-
-With $\qs=h(c):=c f(c)$, by contrast, the residual becomes the scalar conservation law $\big(1+\nu_3 h'(\bar c)\big)\partial_{\bar t}\bar c+\nu_1\partial_{\bar z}\bar c=\nu_2\partial_{\bar z\bar z}\bar c$ with one unknown function of one variable. In the nearly ideal limit $\nu_2\to0$, a concentration $c$ on a diffuse part of the profile leaves the column at $t_R(c)=\frac{L}{v}\big(1+F\,\qs{}'(c)\big)$, and a shock of height $c$ travels with a speed set by the chord $\qs(c)/c$ \citep{Guiochon2006}. The outlet profiles therefore determine $\qs$ over the range of concentrations they traverse; this is the principle of the classical elution-by-characteristic-points method, which \M{M3} exploits without assuming a functional form.
-
-\subsection{Experimental design}
-Every PINN configuration was trained for both solutes with five seeds (0--4) on the workbook data, and \M{M1} and \M{M3} additionally on the converged DG outlet curves (same inlet data, same experiments). Single-seed ablations probe the optimiser (\M{M1long}: 20{,}000 L-BFGS iterations), the precision (\M{M1fp64}) and the weighting (\M{M2mean}). In total 66 PINNs were trained (25--130 min each) and two Gaussian processes were fitted. All metrics refer to the held-out test experiment.
+\paragraph{Protocol.} Paper settings: $\tanh$ networks ($5\times100$ simulated, $5\times50$ real), Adam (300 iterations) then L-BFGS (up to 6{,}000), five seeds per configuration, 146 PINN trainings in total on the DARWIN cluster. \emph{Metrics} on the held-out experiment: relative $L^2$ error of the outlet, of the field $c(z,t)$ (simulated only) and of the learned isotherm (against the truth, or the measured isotherm points); the \emph{spread} of $\qs$ at equal $c$ (0 for a function of $c$); and on real data the plate number $N=vL/(2D)$.
 
 %=====================================================================
-\section{Results and discussion}
+\section{Results}
 %=====================================================================
-\subsection{Fidelity of the published training data}
-\label{sec:data}
-\Cref{fig:data} compares the workbook elution profiles with converged DG solutions of the same problem. The shapes and retention times agree, which confirms our reading of the case study (including $H_2\approx1.19$). The steep parts of the profiles, however, differ systematically: the workbook fronts are three to five times wider than the converged ones, start earlier, and the short pulse of component 1 (exp.~2) has a peak 11\% lower (1.84 vs 2.07 mg/mL). This is the signature of numerical diffusion: the workbook resembles a low-resolution finite-volume solution (of the order of 200 cells) rather than a converged one. The resulting outlet discrepancy is 6--17\% (\cref{tab:runs}), larger than the 4\% accuracy targeted by the paper. Any model trained on the workbook inherits this error, and comparisons against the workbook reward reproducing it.
+\subsection{The published training data are smoothed}
+\Cref{fig:data} compares the workbook with the converged solution of the same problem. Retention times agree, but the workbook fronts are three to five times wider, as in a coarse finite-volume solution; the outlet curves differ by 6--17\%, more than the 4\% accuracy targeted by the paper. We therefore train on both the workbook and the converged (DG) outlet curves, and always evaluate against DG.
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\textwidth]{fig2_compare.png}
-\caption{Training data: published workbook elution profiles (red) and converged DG solutions of the same problem (blue dashed), for (a) component 1 (Langmuir; $\tau=96.4$, $21.1$, $44.2$ s) and (b) component 2 (anti-Langmuir; $c^0=2.09$, $3.39$, $0.72$ mg/mL). Layout as in Fig.~2 of \citep{Subraveti2023}.}
+\includegraphics[width=0.9\textwidth]{fig1_training_data_vs_exact.png}
+\caption{Held-out simulated experiments: converged DG solution (black) against the published training data (dashed). Relative $L^2$ difference 0.125 (component 1) and 0.067 (component 2).}
 \label{fig:data}
 \end{figure}
 
-\subsection{Overview of the results}
-\Cref{tab:main} summarises all models on the test experiments, and \cref{fig:seeds} shows the field error of every individual run. Three features stand out. First, the outlet error against the workbook is \emph{not} a useful indicator of physical correctness: the data-only network \M{B1} reaches 0.021--0.023, as good as any PINN, while its isotherm is meaningless (error $\approx1$) and its field error is 0.20 and 0.66. The test experiment lies between the training experiments, so its outlet curve can be interpolated without any physics. The Gaussian process interpolates the Langmuir case equally well (0.041), but fails for the anti-Langmuir solute (0.279), whose sharp rear front moves with the feed concentration. Second, \M{M1} is accurate for component 1 but not for component 2. Third, \M{M3} is the only formulation that recovers both the field and the isotherm for both solutes, on every seed.
+\subsection{Simulated data: the PANACHE formulation fits the outlet but not the physics}
+\Cref{tab:sim} gives every model on the held-out experiments. For the Langmuir solute \M{M1} works as reported. For the anti-Langmuir solute its outlet fit is equally good (0.039), but its field error is $0.28\pm0.16$, ranging from 0.11 to 0.53 across seeds, and only 36\% of its isotherm points are within 5\% of the truth. \Cref{fig:field} shows why: inside the column \M{M1} splits the band into two pieces that add up to the correct outlet curve, exactly the freedom that \cref{prop:free} allows. The failure is in the formulation, not the data or the optimiser: it persists when \M{M1} is trained on exact DG data ($0.275\pm0.197$), and for seed 0 it changes little with 20{,}000 L-BFGS iterations (0.24 instead of 0.28) or double precision (0.16). Adaptive weighting (\M{M2}) makes it worse ($0.34\pm0.05$), and on the same seed \M{M1} reaches \emph{lower} training losses than \M{M3}.
+
+\M{M3} changes only how $\qs$ is represented. It reduces the anti-Langmuir field error to $0.042\pm0.015$ and the isotherm error from 0.136 to 0.006, with every isotherm point within 5\% on every seed. Trained on the converged data it reaches field errors of 0.013 and 0.034, below the 0.04 reported in the paper, against a stricter reference. Note the outlet columns: the data-only network \M{B1} matches the workbook as well as any PINN (0.02), while its isotherm error is about 1.
 
 \begin{table}[!htb]
 \centering
-\caption{Test-experiment results, mean $\pm$ standard deviation over five seeds (\M{B2}: one deterministic fit). Field and outlet errors are relative $L^2$ errors; ``iso.'' is the relative isotherm error, ``$\pm5\%$'' the share of field points with $\qs$ within 5\% of the truth. Bold: best per solute and training data set.}
-\label{tab:main}
+\caption{Simulated data, held-out experiment, mean $\pm$ SD over five seeds (\M{B2}: one fit). Field and outlet: relative $L^2$ error; ``$\pm5\%$'': share of isotherm points within 5\% of the truth. Bold: best per component and training data.}
+\label{tab:sim}
 \small
 \setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llllllll}
 \toprule
-Solute & Model & Training & Field vs DG & Iso.\ error & $\pm5\%$ & Outlet vs DG & Outlet vs wb.\\
+Comp. & Model & Training & Field vs DG & Isotherm error & $\pm5\%$ & Outlet vs DG & Outlet vs wb.\\
 \midrule
 \multirow{7}{*}{1} & \M{B2} (GP)     & workbook & --              & --              & --   & 0.136 & 0.041\\
                    & \M{B1} (no PDE) & workbook & $0.196\pm0.127$ & $1.16\pm0.58$   & 1\%  & $0.138\pm0.012$ & $0.023\pm0.011$\\
@@ -330,114 +166,70 @@ Solute & Model & Training & Field vs DG & Iso.\ error & $\pm5\%$ & Outlet vs DG 
                    & \M{M1} (paper)  & DG       & $0.275\pm0.197$ & $0.137\pm0.112$ & 44\% & $0.051\pm0.008$ & $0.070\pm0.005$\\
                    & \M{M3} (ours)   & DG       & $\mathbf{0.034\pm0.013}$ & $\mathbf{0.007\pm0.004}$ & \textbf{100\%} & $\mathbf{0.033\pm0.014}$ & $0.068\pm0.003$\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\textwidth]{figP2_seeds.png}
-\caption{Field error against DG for every training run (one dot per seed; filled: trained on the workbook, hollow: trained on DG data; bar: median). The dotted line marks the 4\% reported in \citep{Subraveti2023} against its own reference.}
-\label{fig:seeds}
-\end{figure}
-
-\subsection{The PANACHE formulation fits the outlet but not the physics}
-\label{sec:m1}
-For the Langmuir solute, \M{M1} behaves as reported in the paper: its field error is $0.108\pm0.013$, most of which is inherited from the smoothed training data (trained on DG data it drops to $0.070$), and 89\% of the inferred isotherm points lie within 5\%. For the anti-Langmuir solute the outlet fit is equally good ($0.039$ against the workbook), but the field error is $0.277\pm0.158$ and ranges from 0.11 to 0.53 across seeds. \Cref{fig:field} shows the worst case. At the outlet all models agree. Inside the column, \M{M1} has split the injected band into a fast, sharp band whose rear edge reaches the outlet at $\bar t\approx0.5$ instead of $0.68$, and a slower diffuse wedge; together they reproduce the elution profile, but neither exists in the true solution. The ``isotherm'' read from this network (\cref{fig:iso}, bottom left) follows a different curve for every experiment, with loops, and is concave (Langmuir-like) where the true isotherm is convex: $\qs$ has absorbed whatever was needed to fit the data, exactly as \cref{prop:free} allows.
-
-Two further observations confirm that the cause is the formulation and not the data or the optimiser. (i) Trained on the exact DG data, \M{M1} fails in the same way ($0.275\pm0.197$; \cref{fig:m1dg}). (ii) Longer optimisation (\M{M1long}: 0.237), double precision (\M{M1fp64}: 0.161) and the same seed on a different PyTorch version (0.574 on a Windows workstation versus 0.284 on the cluster for seed 0) all stay within the seed-to-seed spread (\cref{tab:ablation}). Lower training loss does not help either: \M{M1} reaches outlet and PDE losses below those of \M{M3} (\cref{fig:loss}), yet its field error is twenty times larger (0.526 versus 0.026). In short, the PANACHE loss is minimised by many fields, and for the anti-Langmuir solute the network's implicit bias does not select the physical one.
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=\textwidth]{figP3_field_c2.png}
-\caption{Component 2, test experiment ($c^0=1.5$ mg/mL), seed 1. Top: normalised concentration $c/c^0$ over $(z/L,t/t_0)$ from DG, \M{M1} and \M{M3}. Bottom left: outlet curves; bottom middle and right: absolute errors of \M{M1} and \M{M3} on a common scale.}
+\includegraphics[width=\textwidth]{fig2_field_M1_vs_M3.png}
+\caption{Anti-Langmuir solute, held-out experiment, seed 1. Top: $c/c^0$ over position and time from DG, \M{M1} and \M{M3}. Bottom: outlet curves (all agree) and the absolute errors of \M{M1} (field error 0.526) and \M{M3} (0.026).}
 \label{fig:field}
 \end{figure}
 
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=\textwidth]{m1_c2_dg_field.png}
-\caption{\M{M1} trained on the converged DG outlet curves (component 2, seed 0): the same non-physical interior solution appears, with a field error of 0.54. Exact data do not repair the formulation.}
-\label{fig:m1dg}
-\end{figure}
+\subsection{Real measured data: the same loophole, the same fix}
+\Cref{tab:real} and \cref{fig:real} give the results on the measured chromatograms.
 
-\subsection{Constraining the isotherm restores the physics}
-\label{sec:m3}
-\M{M3} changes only how $\qs$ is represented. For the anti-Langmuir solute it reduces the field error from $0.277\pm0.158$ to $0.042\pm0.015$ and the isotherm error from $0.136$ to $0.006$, with every isotherm point within 5\% and every seed between 0.026 and 0.065 (\cref{fig:seeds}). Its interior field (\cref{fig:field}, top right) is a single band with the correct speeds; the remaining error is a thin line along the sharp rear edge, where a fraction of a millimetre of displacement is visible, plus faint oscillations. The recovered isotherm (\cref{fig:iso}) collapses onto a single curve that lies on the true one across the full range $0\le c\le3.1$ mg/mL, recovered from outlet data alone. Interestingly, \M{M3}'s outlet is closer to the true solution (0.044 against DG) than the workbook data it was trained on (0.067): it cannot reproduce the artificial smoothing of the data, and the physics pulls it towards the correct curve.
+\emph{The paper reproduces, and so does the loophole.} \M{M1} predicts the held-out runs to 0.027 and 0.075 (paper: 0.03 and 0.08), but \M{B1}, with no physics at all, is almost as accurate (0.030 and 0.091). \M{M1}'s $\qs$ is not a function of $c$ (spread 0.76 and 1.06), and its isotherm differs from the measured one by 0.28 for enantiomer~2. Allowed to learn $D$, it drives $D$ towards zero ($N\sim10^4$--$10^5$) and lets the free $\qs$ produce all the band broadening.
 
-For the Langmuir solute, \M{M1} was already close to the truth; \M{M3} improves the isotherm (error $0.012$, all points within 5\%) and matches the field error ($0.100\pm0.011$). Its outlet error against the workbook is larger (0.077), because its sharp front arrives a few seconds before the smeared workbook front (\cref{fig:c1}, right). A constrained model cannot bend the shock to match numerically diffused data, while the free formulation can; this is the price, and arguably the benefit, of enforcing a consistent isotherm.
+\emph{Constrained isotherms need a learned dispersion.} With the published $D$ ($N=92$), every constrained PINN fails (about 0.30), and so does the classical ED model with the measured isotherm (0.40 and 0.42): a single-valued isotherm with this much dispersion cannot produce the measured peak shapes. The published value is not a property of the column alone; it was used with a free $\qs$. With $D$ learned, \M{M3} predicts the held-out runs as well as \M{M1} (0.033 and 0.055), learns an isotherm within 0.06 of the measured points for both enantiomers, and gives $N\approx420$ and 300, close to the classical fit (608 and 271). The monotone PINN behaves the same; the Langmuir form fails on enantiomer~2 (0.26), whose isotherm curves upwards. The classical ``measure the isotherm, then simulate'' route is worse (0.31 and 0.28), because the static isotherm measurement and the overloaded runs are not fully consistent.
 
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=0.82\textwidth]{figP4_isotherm.png}
-\caption{Isotherms inferred at the outlet for all four experiments (seed 1): \M{M1} (left) and \M{M3} (right), component 1 (top) and component 2 (bottom), with the true isotherm and a $\pm5\%$ band. Panel titles give the relative isotherm error.}
-\label{fig:iso}
-\end{figure}
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=0.95\textwidth]{loss.png}
-\caption{Loss terms during training (component 2, workbook data, seed 1; Adam for 300 iterations, then L-BFGS). \M{M1} reaches lower data and residual losses than \M{M3}, but a twenty-fold larger field error: a lower training loss does not indicate a more physical solution.}
-\label{fig:loss}
-\end{figure}
-
-\subsection{Training on converged data}
-\label{sec:clean}
-Because the workbook data are smoothed, part of every model's error reflects the data rather than the method. Training on the converged DG outlet curves isolates the method. \M{M3} then reaches field errors of $0.013\pm0.004$ (component 1) and $0.034\pm0.013$ (component 2), isotherm errors of $0.002$ and $0.007$, and outlet errors of $0.015$ and $0.033$ against the truth. \Cref{fig:c1} shows the component-1 field of the best seed (0.008): the self-sharpening front and the diffuse rear are both reproduced. \M{M1} improves for component 1 ($0.070\pm0.009$), but not for component 2 ($0.275\pm0.197$). With consistent data, the constrained formulation is therefore five times more accurate than the free one for the Langmuir solute and eight times more accurate for the anti-Langmuir solute.
-
-\begin{figure}[!htb]
-\centering
-\includegraphics[width=\textwidth]{m3_c1_dg_field.png}\\[2pt]
-\includegraphics[width=0.86\textwidth]{m3_c1_wb_elution.png}
-\caption{Component 1. Top: \M{M3} trained on DG data (seed 1), test-experiment field and error (relative $L^2$ error 0.008). Bottom: \M{M3} trained on the workbook (seed 0); left, the test outlet curve, whose sharp front precedes the smeared workbook front by a few seconds; right, the fit to the three training experiments.}
-\label{fig:c1}
-\end{figure}
-
-\subsection{Adaptive loss weighting and other ablations}
-Adaptive weighting (\M{M2}) is widely used to balance PINN loss terms \citep{Wang2021}, but here it does not help: field errors are equal or worse ($0.179$ and $0.343$), residuals are twenty to thirty times larger, and two runs needed more than three hours. The gradient-based weights grew to $10^3$--$10^5$, so that the data terms dominated and the PDE was effectively ignored. The milder \M{M2mean} was competitive for component 1 (0.109) but failed for component 2 (0.721). Reweighting cannot fix a loss whose minimisers are not unique. \Cref{tab:ablation} lists the single-seed ablations; none changes the picture.
+\emph{Independent check.} An earlier, separate implementation in the repository (a port of the authors' code, one or two seeds) gives the same enantiomer-2 errors for \M{M1}, Langmuir and monotone PINNs, and the same non-functional \M{M1} isotherm. Its enantiomer-1 errors are higher (e.g.\ 0.073 for \M{M1}); this is not due to the data (scoring our runs on the authors' own curves changes them by at most 0.005).
 
 \begin{table}[!htb]
 \centering
-\caption{Single-seed ablations (seed 0, workbook data): field error against DG on the test experiment.}
-\label{tab:ablation}
+\caption{Measured data, held-out runs OE3 (enantiomer 1) and OE7 (enantiomer 2), mean $\pm$ SD over five seeds (classical: one fit). Isotherm: learned $\qs$ against the measured isotherm points. Spread: 0 for a single curve (median over seeds). $N=vL/(2D)$. Paper (PANACHE): 0.03 and 0.08.}
+\label{tab:real}
 \small
-\begin{tabular}{lcc}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccc}
 \toprule
-Configuration & Component 1 & Component 2\\
+Model & OE3 & OE7 & Isotherm (1 / 2) & Spread (1 / 2) & $N$ (1 / 2)\\
 \midrule
-\M{M1}, cluster (PyTorch 2.6) & 0.123 & 0.284\\
-\M{M1}, Windows workstation (other PyTorch version) & --$^{a}$ & 0.574\\
-\M{M1long}: 20{,}000 L-BFGS iterations & 0.120 & 0.237\\
-\M{M1fp64}: double precision & 0.108 & 0.161\\
-\M{M2mean}: mean-gradient adaptive weights & 0.109 & 0.721\\
-\midrule
-\M{M3}, five seeds (for comparison) & 0.087--0.113 & 0.026--0.065\\
+Classical: ED model, measured isotherm, $D$ fitted & 0.313 & 0.284 & input & 0 / 0 & 608 / 271\\
+\M{B1} (no PDE) & $0.030\pm0.018$ & $0.091\pm0.017$ & 1.16 / 1.00 & 1.29 / 4.47 & --\\
+\M{M1} (paper), $D$ published & $0.027\pm0.007$ & $0.075\pm0.017$ & 0.17 / 0.28 & 0.76 / 1.06 & 92 / 92\\
+\M{M1}, $D$ learned & $\mathbf{0.022\pm0.005}$ & $0.066\pm0.007$ & 0.08 / 0.25 & 0.18 / 0.54 & 87{,}934 / 7{,}572\\
+Langmuir PINN, $D$ learned & $0.036\pm0.003$ & $0.264\pm0.016$ & 0.06 / 0.08 & 0 / 0 & 434 / 252\\
+Monotone PINN, $D$ published & $0.300\pm0.010$ & $0.324\pm0.003$ & 0.08 / 0.06 & 0 / 0 & 92 / 92\\
+Monotone PINN, $D$ learned & $0.040\pm0.012$ & $0.064\pm0.040$ & \textbf{0.06 / 0.06} & 0 / 0 & 433 / 295\\
+\M{M3} (ours), $D$ published & $0.299\pm0.008$ & $0.321\pm0.002$ & 0.08 / 0.06 & 0 / 0 & 92 / 92\\
+\M{M3} (ours), $D$ learned & $0.033\pm0.004$ & $\mathbf{0.055\pm0.025}$ & \textbf{0.06 / 0.06} & 0 / 0 & 423 / 295\\
 \bottomrule
-\end{tabular}
-
-\smallskip
-\footnotesize $^{a}$The workstation run of component 1 used a different optimiser schedule and is not comparable.
+\end{tabular}}
 \end{table}
 
-\subsection{Comparison with the published accuracy}
-Subraveti et al.\ \citep{Subraveti2023} report a relative error of about 0.04 for the test experiments, against their own (unpublished) reference solution, which is consistent with their smoothed data. Our numbers are not strictly comparable: we evaluate against a converged reference, which is stricter. With that caveat: (i) on the published data, \M{M3} reaches the reported accuracy for the anti-Langmuir solute on every seed ($0.042\pm0.015$), while the published formulation \M{M1} does so on none of five seeds; (ii) for the Langmuir solute, about 0.10 against DG is close to the floor set by the data themselves; (iii) with exact data, \M{M3} is below 0.04 for both solutes (0.013 and 0.034). A strictly like-for-like comparison would require the authors' reference solver; our best emulation, a 200-cell finite-volume scheme with a van Leer limiter, still differs from the workbook by 5--9\% for component 1, too much to resolve differences of a few percent.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{fig3_real_heldout_runs.png}
+\caption{Held-out measured runs and every model's prediction (seed with the median error; error in brackets). ``Monotone'' and ``\M{M3}'' without ``D fit'' use the published dispersion.}
+\label{fig:real}
+\end{figure}
 
-\subsection{Limitations}
-\begin{itemize}
-\item Only the two single-solute case studies were treated; the binary (competitive) case and the experimental data of \citep{Subraveti2023} remain to be studied with \M{M3}.
-\item Each solute has one held-out experiment, inside the training range; extrapolation was not assessed.
-\item \M{M3} has larger PDE residuals than \M{M1} (0.012--0.021 versus 0.004--0.005, mean absolute) and loses 1--2\% of mass for component 2; both reflect the difficulty of representing a shock with a smooth network.
-\item PINN training takes 25--130 min per run on eight cores, whereas the DG solver takes about two minutes; the value of the PINN lies in the inverse problem, not in forward simulation.
-\item Each configuration was trained with five seeds; differences between configurations smaller than the seed-to-seed spread should not be over-interpreted.
-\end{itemize}
+%=====================================================================
+\section{Discussion and limitations}
+%=====================================================================
+The common thread is identifiability. A PINN that learns a constitutive law as a free field can satisfy the PDE whatever the interior looks like, so its fit to the measurements certifies nothing about the law. The held-out experiments, as in the paper, lie inside the range of the training experiments, where interpolation without any physics already works; outlet accuracy therefore cannot distinguish the models, while the interior field and the isotherm can. Constraining the law to be of the right kind, here a function of $c$, removes the ambiguity at no cost in accuracy.
+
+Limitations: only single-solute problems were treated (the binary simulated case and the racemic runs OE9--OE12 remain); each case has one held-out experiment, inside the training range; on real data the constrained PINNs need $D$ to be learned, the enantiomer-1 curves and isotherm points are digitised from figures, and the measured isotherm is itself an imperfect reference; \M{M3} has larger PDE residuals than \M{M1} near sharp fronts; and a PINN takes 1--130 min to train against about two minutes for the DG solver, so its value lies in the inverse problem, not in simulation.
 
 %=====================================================================
 \section{Conclusions}
 %=====================================================================
-We reproduced the isotherm-agnostic PINN PANACHE for nonlinear chromatography and examined it against converged high-order reference solutions. The published training data turned out to be a numerically smoothed solution of the governing equation, and the PANACHE formulation turned out to be underdetermined: with the adsorbed concentration as a free output, the PDE residual can be satisfied by any concentration field, so the network may match the measured elution profiles with a physically wrong interior and a ``isotherm'' that is not a function of concentration. We observed exactly this for an anti-Langmuir solute, on most seeds and even with exact data. Representing the adsorbed concentration as $\qs=c\,f(c)$ with a learned positive function $f$ keeps the method free of isotherm assumptions while making the inverse problem well posed; it recovered the interior field and the isotherm for both solutes, robustly across seeds, and with consistent data it exceeded the originally reported accuracy. The broader lesson for physics-informed learning of constitutive laws is that a good fit to the measurements does not certify the learned physics: the unknown law should be parameterised so that it can only be a law of the right kind, identifiability should be checked before training, and results should be reported over several seeds against a converged reference.
+We reproduced the isotherm-agnostic PINN PANACHE on simulated and real data. Its reported prediction accuracy reproduces, but its formulation is underdetermined: the adsorbed concentration can absorb whatever the data require, giving wrong interior fields and isotherms that are not functions of concentration. Writing $\qs=c\,f(c)$ keeps the method free of isotherm formulas and makes the problem well posed; it recovered the field and the isotherm on every seed in simulation, exceeded the published accuracy with converged data, and on real measurements learned an isotherm that agrees with the independently measured one. When a PINN learns physics, the unknown law should be parameterised so that it can only be a law of the right kind, and its quality should be judged by more than the fit to the data.
 
-\FloatBarrier
 \section*{Data and code availability}
-All code (DG solver, PINN models, baselines, cluster scripts, plotting), the converged DG solutions, the configuration and metrics of every training run, and the figures of this report are available at \url{https://github.com/Denoble/PINN_Chromatography}. The workbook outlet curves included there are the authors' public supporting-information data \citep{Subraveti2023}.
+The repository \url{https://github.com/Denoble/PINN_Chromatography} contains all code, configurations, per-run metrics and figures; the five exhibits of this report are collected in \texttt{main\_results/}. The simulated training data are the authors' supporting-information workbook \citep{Subraveti2023}, not redistributed; the measured enantiomer-2 curves are those released with the authors' code (GPL-3.0); the digitised curves and isotherm points are included.
 
 \section*{Use of AI tools}
 Code, figures and the text of this report were developed with the assistance of Claude (Anthropic), used as a programming and writing assistant. All experiments were run, checked and interpreted by the authors.
@@ -449,66 +241,17 @@ This was a collaborative project to which all authors contributed. R.~Shukla bro
 We thank Dr.~Yixiang Deng for the course and guidance, and the University of Delaware for access to the DARWIN computing cluster.
 
 \begin{thebibliography}{99}\small
-\bibitem{Subraveti2023} Subraveti, Li, Prasad, Rajendran, Can a computer ``learn'' nonlinear chromatography? \emph{Ind.\ Eng.\ Chem.\ Res.} \textbf{62} (2023) 5929--5944.
+\bibitem{Subraveti2023} S.~G. Subraveti, Z.~Li, V.~Prasad, A.~Rajendran, Can a computer ``learn'' nonlinear chromatography? Experimental validation of physics-based deep neural networks for the simulation of chromatographic processes, \emph{Ind.\ Eng.\ Chem.\ Res.} \textbf{62} (2023) 5929--5944.
+\bibitem{Mihlbachler2002} K.~Mihlbachler, K.~Kaczmarski, A.~Seidel-Morgenstern, G.~Guiochon, Measurement and modeling of the equilibrium behavior of the Tröger's base enantiomers on an amylose-based chiral stationary phase, \emph{J.\ Chromatogr.\ A} \textbf{955} (2002) 35--52.
 \bibitem{Guiochon2006} G.~Guiochon, A.~Felinger, D.~G. Shirazi, A.~M. Katti, \emph{Fundamentals of Preparative and Nonlinear Chromatography}, 2nd ed., Academic Press, 2006.
-\bibitem{Raissi2019} M.~Raissi, P.~Perdikaris, G.~E. Karniadakis, Physics-informed neural networks: a deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations, \emph{J.\ Comput.\ Phys.} \textbf{378} (2019) 686--707.
+\bibitem{Raissi2019} M.~Raissi, P.~Perdikaris, G.~E. Karniadakis, Physics-informed neural networks, \emph{J.\ Comput.\ Phys.} \textbf{378} (2019) 686--707.
 \bibitem{Karniadakis2021} G.~E. Karniadakis, I.~G. Kevrekidis, L.~Lu, P.~Perdikaris, S.~Wang, L.~Yang, Physics-informed machine learning, \emph{Nat.\ Rev.\ Phys.} \textbf{3} (2021) 422--440.
-\bibitem{Wang2021} S.~Wang, Y.~Teng, P.~Perdikaris, Understanding and mitigating gradient flow pathologies in physics-informed neural networks, \emph{SIAM J.\ Sci.\ Comput.} \textbf{43} (2021) A3055--A3081.
-\bibitem{Hesthaven2008} J.~S. Hesthaven, T.~Warburton, \emph{Nodal Discontinuous Galerkin Methods: Algorithms, Analysis, and Applications}, Springer, 2008.
+\bibitem{Hesthaven2008} J.~S. Hesthaven, T.~Warburton, \emph{Nodal Discontinuous Galerkin Methods}, Springer, 2008.
 \bibitem{Cockburn1998} B.~Cockburn, C.-W. Shu, The local discontinuous Galerkin method for time-dependent convection-diffusion systems, \emph{SIAM J.\ Numer.\ Anal.} \textbf{35} (1998) 2440--2463.
 \bibitem{Gottlieb2001} S.~Gottlieb, C.-W. Shu, E.~Tadmor, Strong stability-preserving high-order time discretization methods, \emph{SIAM Rev.} \textbf{43} (2001) 89--112.
-\bibitem{Zhang2010} X.~Zhang, C.-W. Shu, On maximum-principle-satisfying high order schemes for scalar conservation laws, \emph{J.\ Comput.\ Phys.} \textbf{229} (2010) 3091--3120.
-\bibitem{OgataBanks1961} A.~Ogata, R.~B. Banks, A solution of the differential equation of longitudinal dispersion in porous media, U.S.\ Geological Survey Professional Paper 411-A, 1961.
-\bibitem{Glorot2010} X.~Glorot, Y.~Bengio, Understanding the difficulty of training deep feedforward neural networks, \emph{Proc.\ AISTATS} (2010) 249--256.
-\bibitem{McKay1979} M.~D. McKay, R.~J. Beckman, W.~J. Conover, A comparison of three methods for selecting values of input variables in the analysis of output from a computer code, \emph{Technometrics} \textbf{21} (1979) 239--245.
-\bibitem{Kingma2015} D.~P. Kingma, J.~Ba, Adam: a method for stochastic optimization, \emph{Proc.\ ICLR} (2015).
-\bibitem{Liu1989} D.~C. Liu, J.~Nocedal, On the limited memory BFGS method for large scale optimization, \emph{Math.\ Program.} \textbf{45} (1989) 503--528.
+\bibitem{OgataBanks1961} A.~Ogata, R.~B. Banks, A solution of the differential equation of longitudinal dispersion in porous media, U.S.\ Geol.\ Survey Prof.\ Paper 411-A, 1961.
+\bibitem{Wang2021} S.~Wang, Y.~Teng, P.~Perdikaris, Understanding and mitigating gradient flow pathologies in physics-informed neural networks, \emph{SIAM J.\ Sci.\ Comput.} \textbf{43} (2021) A3055--A3081.
 \bibitem{Rasmussen2006} C.~E. Rasmussen, C.~K.~I. Williams, \emph{Gaussian Processes for Machine Learning}, MIT Press, 2006.
 \end{thebibliography}
-
-\clearpage
-\appendix
-\section{Per-seed field errors}
-\begin{table}[!h]
-\centering
-\caption{Field error against DG on the test experiment for every seed.}
-\label{tab:seeds}
-\small
-\begin{tabular}{llccccc}
-\toprule
-Solute & Model, training data & seed 0 & seed 1 & seed 2 & seed 3 & seed 4\\
-\midrule
-\multirow{4}{*}{1} & \M{M1}, workbook & 0.123 & 0.102 & 0.120 & 0.103 & 0.092\\
-                   & \M{M3}, workbook & 0.099 & 0.113 & 0.087 & 0.108 & 0.093\\
-                   & \M{M1}, DG       & 0.066 & 0.084 & 0.065 & 0.075 & 0.060\\
-                   & \M{M3}, DG       & 0.017 & 0.008 & 0.015 & 0.017 & 0.010\\
-\midrule
-\multirow{4}{*}{2} & \M{M1}, workbook & 0.284 & 0.526 & 0.179 & 0.286 & 0.109\\
-                   & \M{M3}, workbook & 0.032 & 0.026 & 0.050 & 0.039 & 0.065\\
-                   & \M{M1}, DG       & 0.541 & 0.394 & 0.100 & 0.267 & 0.075\\
-                   & \M{M3}, DG       & 0.023 & 0.033 & 0.055 & 0.036 & 0.023\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Reproducing the results}
-From the repository root (see its README for details):
-{\small
-\begin{verbatim}
-pip install -r requirements.txt                 # Python 3.11, PyTorch 2.x
-python 3_exact_reference_dg/dg_one_solute.py --run all     # DG reference -> data/dg/
-python 3_exact_reference_dg/dg_convergence.py --mode smooth
-python 3_exact_reference_dg/dg_convergence.py --mode paper
-# one training run, e.g. M3 for component 2
-python 4_simulation_study/panache_pinn.py --comp 2 --seed 0 --q-model isotherm \
-       --adam 300 --lbfgs 6000
-#   B1: --pde-weight 0    M2: --adaptive    DG training data: --train-data dg
-python 4_simulation_study/b2_gp.py --comp 2                     # Gaussian process
-# all runs on a Slurm cluster
-sbatch cluster/run_round1.slurm; sbatch cluster/run_round2.slurm
-# tables and figures
-python 4_simulation_study/summarize.py --results 4_simulation_study/results
-python 4_simulation_study/presentation_figs.py
-\end{verbatim}}
 
 \end{document}
