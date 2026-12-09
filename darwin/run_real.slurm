@@ -1,5 +1,6 @@
 #!/bin/bash
-# Real-data PINN runs (70 = 2 enantiomers x 7 models x 5 seeds), one per array task.
+# Real-data PINN runs, one per array task: lines 1-70 = 2 enantiomers x 7 models x 5 seeds,
+# lines 71-80 = monotone PINN with the published dispersion (2 enantiomers x 5 seeds).
 # Each task: 8 cores; expected 10-30 min, a few up to about 1 h.
 #SBATCH --job-name=pinn_real
 #SBATCH --partition=standard
@@ -8,7 +9,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=8G
 #SBATCH --time=03:00:00
-#SBATCH --array=1-70
+#SBATCH --array=1-80
 #SBATCH --output=/lustre/tensor_pde/pinn_chrom/logs/%x-%A_%a.out
 
 source /lustre/tensor_pde/pinn_chrom/PINN_Chromatography/darwin/env.sh
