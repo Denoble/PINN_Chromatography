@@ -37,21 +37,21 @@
     },
     "OE8": {
       "split": "train",
-      "relL2_outlet_vs_measured": 0.4403089460387429,
-      "peak_pred": 2.0526463922354257,
+      "relL2_outlet_vs_measured": 0.4403089460387428,
+      "peak_pred": 2.052646392235427,
       "peak_measured": 3.54768,
       "peak_time_pred": 18.08,
       "peak_time_measured": 17.04,
-      "mass_out_over_in_pred": 0.9969141092246668
+      "mass_out_over_in_pred": 0.9969141092246672
     },
     "OE7": {
       "split": "test",
-      "relL2_outlet_vs_measured": 0.4196318542666222,
+      "relL2_outlet_vs_measured": 0.4196318542666225,
       "peak_pred": 1.590935811126932,
       "peak_measured": 2.75016,
       "peak_time_pred": 17.44,
       "peak_time_measured": 17.64,
-      "mass_out_over_in_pred": 0.9990710383132885
+      "mass_out_over_in_pred": 0.9990710383132883
     }
   },
   "isotherm": {
