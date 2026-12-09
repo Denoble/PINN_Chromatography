@@ -6,12 +6,13 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Model checkpoints from training
+# Model checkpoints from training (Rajesh's saved models in 2_real_data_exploration are kept as delivered)
 *.pt
+!2_real_data_exploration/**/*.pt
 
 # Smoke-test results
-results/*-quick_*/
+**/results/*-quick_*/
+**/results/**/*-quick*/
 
 # Large prediction arrays (regenerate by rerunning)
-results/**/predictions.npz
-results/**/*-quick*/
+**/results/**/predictions.npz

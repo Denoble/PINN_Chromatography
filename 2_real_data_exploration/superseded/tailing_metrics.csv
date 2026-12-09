@@ -1,0 +1,9 @@
+component,model,peak,width_10pct_s,asymmetry,area_out_over_in
+1,"Equilibrium, our solver",2.500,75.2,7.35,0.9993
+1,"Finite kinetics, k_m = 0.2 1/s",1.283,169.8,1.81,1.0000
+1,"Finite kinetics, k_m = 0.05 1/s",0.698,309.5,2.10,0.9992
+1,published,2.495,78.544,4.473,
+2,"Equilibrium, our solver",1.500,129.7,0.11,1.0000
+2,"Finite kinetics, k_m = 0.2 1/s",1.086,231.6,0.76,1.0000
+2,"Finite kinetics, k_m = 0.05 1/s",0.667,383.9,1.35,0.9924
+2,published,1.500,134.864,0.228,

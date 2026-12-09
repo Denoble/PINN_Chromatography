@@ -1,0 +1,5 @@
+run,role,rel_L2,peak_measured,peak_pinn,t_peak_measured,t_peak_pinn
+OE7,held out,0.087,2.75,2.58,17.64,17.64
+OE5,used in training,0.037,0.96,0.98,17.04,16.96
+OE6,used in training,0.076,1.84,1.79,17.76,17.56
+OE8,used in training,0.095,3.55,3.42,17.04,17.56

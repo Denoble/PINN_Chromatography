@@ -1,249 +1,252 @@
-# PINNs for Chromatography: Reproducing and Fixing PANACHE
+# PINNs for Chromatography: Reproducing and Fixing PANACHE, in Simulation and on Real Data
 
-**CISC 889-010 Scientific Machine Learning, University of Delaware, Fall 2026: final project**
+**CISC 889-010 Scientific Machine Learning, University of Delaware, Fall 2026: final project.**
+Team: Gitansh Dandona, Stanley GodFrey, Rajesh Shukla.
 
-Team: Gitansh Dandona, Stanley GodFrey, Rajesh Shukla
+**Question.** Can a physics-informed neural network (PINN) learn what happens *inside* a chromatography column,
+and the adsorption isotherm that governs it, from what comes *out* of the column?
 
-We reproduce **PANACHE** (Subraveti, Li, Prasad, Rajendran, *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944), an
-isotherm-agnostic physics-informed neural network (PINN) that learns the adsorption isotherm of a
-chromatography column from outlet concentration data. We go beyond reproduction in three ways:
+We reproduce **PANACHE** (Subraveti, Li, Prasad, Rajendran, *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944), a PINN
+that learns the isotherm from outlet data without assuming its formula, and go beyond it:
 
-1. **A converged high-order reference.** A nodal discontinuous Galerkin (DG) solver shows that the paper's
-   training data (the "workbook") are a numerically smoothed solution of its own PDE.
-2. **A diagnosis.** With the adsorbed amount q\* as a free network output (the paper's formulation), the inverse
-   problem is underdetermined: the PINN can match the outlet data with a wrong interior field and an "isotherm"
-   that is not a function of c.
-3. **A fix (M3).** Writing q\* = c · f(c), with f a small positive network, makes q\* a genuine isotherm. For the
-   anti-Langmuir component the field error drops from 0.28 to 0.04 and the isotherm error from 0.14 to 0.006,
-   on every seed. Trained on converged data, M3 reaches field errors of 0.013 (component 1) and 0.034
-   (component 2), below the paper's reported 0.04.
+1. **On real measured chromatograms** the method reproduces, but warning signs appear inside the column: its
+   "isotherm" is a cloud of values, not a curve, and the physical parameters it reports depend on what is assumed.
+2. **With an exact reference** (a converged high-order discontinuous Galerkin solution) we show why: the paper's
+   training data are a smoothed solution of its own equation, and with q\* as a free network output the inverse
+   problem is underdetermined, so the PINN can match the outlet with wrong physics inside.
+3. **A fix, M3: q\* = c · f(c)**, f a small positive network, makes q\* a genuine isotherm. In simulation it cuts the
+   anti-Langmuir field error from 0.28 to 0.04 and the isotherm error from 0.14 to 0.006 on every seed. **On the real
+   data** it predicts the held-out runs with errors 0.033 and 0.055 (paper: 0.03 and 0.08), with a single isotherm
+   within a relative L2 difference of 0.06 of the independently measured one and physically sensible column efficiencies.
 
-**Report:** [`report/report.pdf`](report/report.pdf), a 16-page write-up of the project (LaTeX source in `report/`).
+The five main results (three figures, two tables) are collected in [`main_results/`](main_results/).
 
 ---
 
-## 1. Problem
+## 1. The story and who did what
 
-The equilibrium-dispersive (ED) model of a chromatography column, for one component:
+Each stage has its own folder with a README describing its content and authorship.
+
+| Stage | Folder | What it established | By |
+|---|---|---|---|
+| 1. First PINN | [`1_first_pinn_prototype/`](1_first_pinn_prototype/) | A working two-solute PINN on synthetic data, with an adsorption network q\*(c): the idea behind M3 | Stanley GodFrey |
+| 2. Real-data exploration | [`2_real_data_exploration/`](2_real_data_exploration/) | PANACHE ported to PyTorch and run on measured data with Langmuir, monotone and no-physics variants; the paper reproduces on OE7; warning signs inside the column | Rajesh Shukla |
+| 3. Exact reference | [`3_exact_reference_dg/`](3_exact_reference_dg/) | Converged DG solver (4th-order verified); the paper's training data are smoothed | Gitansh Dandona |
+| 4. Simulation study | [`4_simulation_study/`](4_simulation_study/) | 68 runs graded inside the column: the free-q\* loophole proved and observed; M3 fixes it | Gitansh Dandona |
+| 5. Real-data study | [`5_real_data_study/`](5_real_data_study/) | 80 runs + classical baseline on measured data, independent of stage 2: confirms it where both ran, and M3 works on real data | Gitansh Dandona |
+
+Supporting folders: [`data/`](data/) (all data, with sources), [`cluster/`](cluster/) (Slurm scripts for every reported
+run), [`main_results/`](main_results/), [`report/`](report/), `presentation/`.
+
+**Verified by two independent codes.** Stages 2 and 5 ran the same models on the same measured data with different
+implementations (optimiser, initialisation, seeds). On enantiomer 2 they agree on the paper's replication, the
+Langmuir failure, both monotone variants and the fitted dispersion values. Where they differ (enantiomer 1, and the
+no-physics network), stage 5's five-seed results have the lower errors and match the paper.
+Details: `5_real_data_study/results/comparison_with_exploration.md`, `5_real_data_study/figures/figR4_comparison.png`.
+
+## 2. Problem
+
+The equilibrium-dispersive (ED) model of a column, for one solute:
 
 ```math
 \frac{\partial c}{\partial t} + F\,\frac{\partial q^{*}}{\partial t} + v\,\frac{\partial c}{\partial z} = D\,\frac{\partial^2 c}{\partial z^2},
-\qquad q^{*}(c) = \frac{H\,c}{1 + p\,b\,c},
-\qquad F = \frac{1-\varepsilon}{\varepsilon}
+\qquad F = \frac{1-\varepsilon}{\varepsilon},
 ```
 
-| Quantity | Value |
-|---|---|
-| Column length L | 25 cm |
-| Interstitial velocity v | 0.2507 cm/s |
-| Porosity ε (F = 1.5) | 0.4 |
-| Axial dispersion D | 8.7 × 10⁻⁴ cm²/s (Péclet ≈ 7,200) |
-| Time window | 0–600 s, sampled every 1 s |
-| Component 1 (Langmuir, p = +1) | H = 1, b = 0.1; runs differ in pulse length τ = 96.5, 21.2, 44.3 s (train), 50 s (test) |
-| Component 2 (anti-Langmuir, p = −1) | H = 1.19\*, b = 0.1; runs differ in feed c⁰ = 2.087, 3.387, 0.715 mg/mL (train), 1.5 mg/mL (test) |
+c(z, t) is the dissolved concentration, q\*(c) the adsorbed amount in equilibrium with it (the isotherm), v the
+interstitial velocity, D the apparent dispersion. **Inverse problem:** from the inlet and outlet concentrations of
+three experiments, learn c(z, t) and q\*(c) and predict a fourth, unseen experiment.
 
-\* The paper's Table S1 lists H = 2 for component 2, but the workbook data are reproduced only with H ≈ 1.19
-(this also matches the paper's Fig. 5b). See *Known issues*.
-
-The **inverse problem**: given inlet and outlet concentrations of three experiments, learn the field c(z, t) and
-the isotherm q\*(c), and predict a fourth, unseen experiment.
-
-## 2. Methods
-
-| Model | Description | Code |
+| | Simulated case (paper, section 3) | Real case (paper, section 4) |
 |---|---|---|
-| **B0** reference | Nodal DG, Legendre degree N = 3, K = 1,000 elements, upwind convection, LDG diffusion with alternating fluxes, SSP-RK3. Verified orders 2/3/4 on an exact solution; ≈ 4th order on the paper problem. Used as ground truth for every metric. | `dg_solver/` |
-| **B1** data only | The PINN network with the PDE loss switched off | `m1/panache_pinn.py --pde-weight 0` |
-| **B2** Gaussian process | Constant × anisotropic RBF + white noise on (t, ζ) → outlet c | `m1/b2_gp.py` |
-| **M1** PANACHE | Network (z/L, t/t₀, ζ) → (c/c⁰, q\*/c⁰), 5 × 100 tanh; loss = IC + inlet + λ·outlet + PDE residual (5,000 Latin-hypercube points per run); Adam then L-BFGS | `m1/panache_pinn.py` |
-| **M2** adaptive weights | M1 + learning-rate-annealing loss weights (Wang, Teng & Perdikaris 2021); variant `--adapt-stat mean` | `m1/panache_pinn.py --adaptive` |
-| **M3** ours | M1 with q\* = c · softplus(g(c)), g a 2 × 32 network: q\* depends on c only | `m1/panache_pinn.py --q-model isotherm` |
+| System | One solute, Langmuir (component 1) or anti-Langmuir (component 2): q\* = Hc / (1 ± bc), H = 1 / 1.19\*, b = 0.1 | Pure enantiomers of Tröger's base on Chiralpak AD in 2-propanol (Mihlbachler et al. 2002) |
+| Column | L = 25 cm, v = 0.2507 cm/s, ε = 0.4, D = 8.7 × 10⁻⁴ cm²/s, 0–600 s | L = 10 cm, u = 1.965 cm/min, ε = 0.648, D = 0.1071 cm²/min (published) or fitted |
+| Runs | Train 3, test 1 per component (pulse length or feed varies) | Enantiomer 1: OE1, OE2, OE4 → **OE3**; enantiomer 2: OE5, OE6, OE8 → **OE7** |
+| Ground truth | Exact DG solution everywhere in the column | Measured outlet curves; separately measured isotherm points |
 
-ζ is the injection parameter that varies between experiments (τ/100 s for component 1, c⁰/3.5 mg/mL for
-component 2), so one network covers all experiments.
+\* The paper's Table S1 lists H = 2 for component 2; its data are reproduced only with H ≈ 1.19 (see *Known issues*).
 
-**Metrics** (on the held-out test run, against the converged DG solution): relative L2 error of the whole field
-c(z, t); relative L2 error of the inferred isotherm and the share of points within ±5 % of the truth; relative L2
-error of the outlet curve against DG and against the workbook. Every model is trained with 5 seeds.
+## 3. Methods
 
-## 3. Results
+| Model | Description |
+|---|---|
+| **Exact reference** | Nodal DG, degree N = 3, K = 1,000 elements, upwind convection, LDG dispersion, SSP-RK3, positivity limiter; orders 2/3/4 verified on an exact solution |
+| **Classical baseline** (real data) | ED model solved with the separately measured isotherm (finite volumes), D published or fitted on the training runs |
+| **B1** no physics | The same network, PDE loss switched off |
+| **B2** Gaussian process | (simulation) RBF kernel on (t, ζ) → outlet c |
+| **M1** PANACHE | Network (z/L, t/t₀, ζ) → (c/c⁰, q\*/c⁰); loss = initial + inlet + λ·outlet + PDE residual, λ = 1; 5,000 Latin-hypercube points per run; Adam (300) then L-BFGS (≤ 6,000) |
+| **M2** adaptive weights | (simulation) M1 with learning-rate-annealing loss weights (Wang, Teng & Perdikaris 2021) |
+| **Langmuir PINN** | (real data) q\* = Hc/(1 + bc), H and b learned |
+| **Monotone PINN** | (real data) q\*(c) = ∫₀ᶜ s, s > 0 a small network: increasing, no formula |
+| **M3** ours | q\* = c · softplus(g(c)), g a 2 × 32 network: q\* depends on c only |
 
-Test runs, mean ± SD over 5 seeds (B2: one deterministic fit). "Training data" is the outlet data the model saw:
-the paper's workbook or our converged DG solution. Full table: `figures/presentation/table_main.md`;
-every run (66 PINN runs + 2 GP fits): `results/darwin/summary.md`.
+ζ is the injection parameter that varies between runs. On real data, every model is run with the published
+dispersion and with D learned (suffix "D"). Networks: 5 × 100 tanh (simulation, as in the paper), 5 × 50 (real
+data, as in the paper). **Metrics** (held-out run): relative L2 error of the outlet against the truth (DG or
+measured); in simulation also the whole field c(z, t) and the isotherm against DG; on real data the learned
+isotherm against the measured isotherm points, the isotherm *spread* (0 for a single curve) and the plate number
+N = uL/(2D). Every PINN is trained with 5 seeds; tables give mean ± SD.
 
-| Comp. | Model | Training data | Field vs DG | Isotherm error | Isotherm within 5 % | Outlet vs DG | Outlet vs workbook |
-|---|---|---|---|---|---|---|---|
-| 1 | B2 (GP) | workbook | – | – | – | 0.136 | 0.041 |
-| 1 | B1 (no PDE) | workbook | 0.196 ± 0.127 | 1.156 ± 0.578 | 1 % | 0.138 ± 0.012 | 0.023 ± 0.011 |
-| 1 | M1 (paper) | workbook | 0.108 ± 0.013 | 0.019 ± 0.002 | 89 % | 0.135 ± 0.006 | 0.023 ± 0.008 |
-| 1 | M2 (adaptive) | workbook | 0.179 ± 0.087 | 0.043 ± 0.017 | 70 % | 0.132 ± 0.009 | 0.020 ± 0.008 |
-| 1 | **M3 (ours)** | workbook | **0.100 ± 0.011** | **0.012 ± 0.001** | **100 %** | 0.160 ± 0.009 | 0.077 ± 0.003 |
-| 1 | M1 (paper) | DG | 0.070 ± 0.009 | 0.011 ± 0.003 | 90 % | 0.043 ± 0.028 | 0.107 ± 0.015 |
-| 1 | **M3 (ours)** | DG | **0.013 ± 0.004** | **0.002 ± 0.001** | **100 %** | **0.015 ± 0.005** | 0.125 ± 0.002 |
-| 2 | B2 (GP) | workbook | – | – | – | 0.306 | 0.279 |
-| 2 | B1 (no PDE) | workbook | 0.664 ± 0.106 | 1.030 ± 0.218 | 1 % | 0.068 ± 0.005 | 0.021 ± 0.008 |
-| 2 | M1 (paper) | workbook | 0.277 ± 0.158 | 0.136 ± 0.098 | 36 % | 0.080 ± 0.008 | 0.039 ± 0.008 |
-| 2 | M2 (adaptive) | workbook | 0.343 ± 0.047 | 0.163 ± 0.028 | 18 % | 0.081 ± 0.012 | 0.035 ± 0.016 |
-| 2 | **M3 (ours)** | workbook | **0.042 ± 0.015** | **0.006 ± 0.003** | **100 %** | **0.044 ± 0.024** | 0.065 ± 0.008 |
-| 2 | M1 (paper) | DG | 0.275 ± 0.197 | 0.137 ± 0.112 | 44 % | 0.051 ± 0.008 | 0.070 ± 0.005 |
-| 2 | **M3 (ours)** | DG | **0.034 ± 0.013** | **0.007 ± 0.004** | **100 %** | **0.033 ± 0.014** | 0.068 ± 0.003 |
+## 4. Main results
 
-The paper reports a field error of 0.04 against its own (unpublished, smoothed) reference.
+**Simulation (Table 1; ground truth inside the column).**
 
-**Main findings**
+| Comp. | Model | Field error | Isotherm error | Within 5 % | Outlet error |
+|---|---|---|---|---|---|
+| 2 | B1 no physics | 0.664 ± 0.106 | 1.030 ± 0.218 | 1 % | 0.068 ± 0.005 |
+| 2 | M1 PANACHE | 0.277 ± 0.158 | 0.136 ± 0.098 | 36 % | 0.080 ± 0.008 |
+| 2 | M2 adaptive | 0.343 ± 0.047 | 0.163 ± 0.028 | 18 % | 0.081 ± 0.012 |
+| 2 | **M3 ours** | **0.042 ± 0.015** | **0.006 ± 0.003** | **100 %** | **0.044 ± 0.024** |
+| 1 / 2 | M3 trained on DG data | 0.013 / 0.034 | 0.002 / 0.007 | 100 % | 0.015 / 0.033 |
 
-- **The workbook data are smoothed.** Their fronts are 3–5× wider than the converged solution, similar to a
-  ~200-cell finite-volume solution; the test-run outlet differs from DG by 0.125 (comp. 1) and 0.067 (comp. 2)
-  (`figures/presentation/figP1_reference.png`, `figures/convergence_*.png`).
-- **The published formulation is unreliable for component 2.** M1's field error ranges from 0.11 to 0.53 across
-  seeds; its q\* follows a different curve for each experiment (`figP3_field_c2.png`, `figP4_isotherm.png`).
-  Training M1 on the clean DG data does not help (0.275 ± 0.197), so the cause is the formulation, not the data.
-- **M3 fixes it.** Component-2 field error 0.042 ± 0.015 and isotherm error 0.006, on every seed
-  (`figP2_seeds.png`). M3's outlet is closer to the true (DG) solution than the data it was trained on.
-- **With converged training data, M3 beats the paper's reported accuracy on both components:** field error
-  0.013 ± 0.004 (comp. 1) and 0.034 ± 0.013 (comp. 2), isotherm error ≤ 0.007, against a stricter reference.
-  On the workbook data, M3's component-1 error (≈ 0.10) is limited by the smoothing of the data, not by the method.
-- **Outlet error alone is not a test of physics.** The data-only network B1 fits the test outlet as well as any
-  PINN but has an isotherm error of about 1.
-- **Adaptive loss weighting (M2) did not help** here: field errors are equal or worse and PDE residuals 20× larger.
-- Longer L-BFGS (`M1long`) and float64 (`M1fp64`) stay within M1's seed-to-seed spread (`results/darwin/summary.md`).
+Workbook training data, against DG; component 1 and DG-trained rows: `main_results/table1_simulation.md`.
 
-## 4. Repository layout
+**Real data (Table 2; held-out error against the measured curve).**
+
+| Model | OE3 | OE7 | Isotherm vs measured | Spread | Plates N |
+|---|---|---|---|---|---|
+| Classical: ED + measured isotherm, D fitted | 0.313 | 0.284 | (uses it) | 0 | 608 / 271 |
+| B1 no physics | 0.030 ± 0.018 | 0.091 ± 0.017 | ≈ 1 | 1.3 / 4.5 | – |
+| M1 PANACHE, published D | 0.027 ± 0.007 | 0.075 ± 0.017 | 0.17 / 0.28 | 0.8 / 1.1 | 92 |
+| M1, D fitted | 0.022 ± 0.005 | 0.066 ± 0.007 | 0.08 / 0.25 | 0.2 / 0.5 | ≈ 10⁴–10⁵ |
+| Langmuir, D fitted | 0.036 ± 0.003 | 0.264 ± 0.016 | 0.06 / 0.08 | 0 | 434 / 252 |
+| Monotone, D fitted | 0.040 ± 0.012 | 0.064 ± 0.040 | 0.06 / 0.06 | 0 | 433 / 295 |
+| M3 / monotone, published D | 0.30 | 0.32 | 0.08 / 0.06 | 0 | 92 |
+| **M3, D fitted** | **0.033 ± 0.004** | **0.055 ± 0.025** | **0.06 / 0.06** | **0** | **423 / 295** |
+
+Paper: 0.03 (OE3), 0.08 (OE7). Full table with all columns: `main_results/table2_real_data.md`.
+
+**Findings.**
+- **Outlet error alone does not test the physics**, in simulation and on real data: the no-physics network fits
+  the held-out outlet about as well as the PINNs, but its isotherm is meaningless.
+- **The paper's formulation has a loophole.** With q\* free, the PINN can reproduce the outlet with a wrong
+  interior (Fig. 2) and a q\* that is not a function of c. In simulation this costs 0.28 field error and 0.14
+  isotherm error on component 2, depending on the seed (0.11–0.53); training on exact data does not help
+  (0.275 ± 0.197). On real data its q\* is a cloud (spread 0.8–1.1), and, when allowed to fit the dispersion, it
+  drives it towards zero: the free q\* absorbs the band broadening, an unphysical 10⁴–10⁵ plates.
+- **M3 closes it.** One isotherm, on every seed: field error 0.042 and isotherm 0.006 in simulation (0.013 / 0.034
+  on exact data, below the paper's 0.04); on real data 0.033 / 0.055 held-out error, a relative L2 difference of
+  0.06 from the separately measured isotherm, and 423 / 295 plates, the same order as the classical fit (608 / 271).
+- **Constraining the shape helps; assuming a formula can hurt.** The Langmuir PINN fails on enantiomer 2 (0.264),
+  whose measured isotherm is S-shaped; the monotone PINN and M3 do not.
+- **The dispersion matters for constrained models.** With the published D = 0.1071 cm²/min (92 plates), M3 and the
+  monotone PINN cannot fit the data (≈ 0.30); with D fitted they work. The free-q\* model hides a wrong D.
+- **The paper's simulated training data are smoothed** (Fig. 1): 0.125 / 0.067 outlet difference from the exact
+  solution, larger than the accuracy the paper targets.
+- **Adaptive loss weights (M2), longer training and float64 did not help** M1.
+- **Every PINN with a free or fitted dispersion beats the classical approach** (measure the isotherm, then
+  simulate: 0.28–0.42 held-out error).
+
+## 5. Repository layout
 
 ```
-PINN_Chromatography/
-├── README.md                  this file
-├── requirements.txt           Python dependencies
-├── dg_solver/
-│   ├── dg_one_solute.py       DG reference solver for the 8 workbook runs -> data/dg/*.npz
-│   └── dg_convergence.py      convergence study (exact smooth test and paper problem)
-├── data/
-│   ├── workbook/README.md     how to obtain the paper's workbook (the .xlsx is not included)
-│   ├── dg/                    converged DG solutions: t, c_in, c_out, workbook outlet, full field C, Q
-│   └── synthetic/             exploratory binary data used by the notebook (see Known issues)
-├── m1/
-│   ├── panache_pinn.py        PINN training + evaluation: B1, M1, M2, M3
-│   ├── b2_gp.py               Gaussian-process baseline B2
-│   └── summarize.py           collects results/*/metrics.json into a table
-├── plots/
-│   ├── plot_workbook.py       paper-style plots of the workbook data
-│   ├── plot_dg.py             paper-style plots of the DG data, DG vs workbook
-│   └── presentation_figs.py   figures P1–P4 and the main results table
-├── darwin/                    Slurm scripts and job lists used on the DARWIN cluster
-├── results/
-│   ├── darwin/                all cluster runs: metrics.json, history.json and figures per run, summary.md/.csv
-│   ├── B2_comp*_workbook_seed0/   GP baseline
-│   └── M1_comp2_workbook_seed0/   one laptop run (PyTorch 2.x on Windows)
-├── figures/                   data and convergence figures; figures/presentation/ = final figures
-├── report/                    project report: report.pdf, LaTeX source report.tex and its figures
-└── chromatography_pinn.ipynb  exploratory binary-mixture PINN (see Known issues)
+README.md                    this file
+requirements.txt             Python dependencies
+main_results/                the five main exhibits (Figs. 1-3, Tables 1-2) and their captions
+1_first_pinn_prototype/      Stanley: chromatography_pinn.ipynb (two-solute PINN, synthetic data)
+2_real_data_exploration/     Rajesh: PANACHE port, model variants, results, logs, figures (README_rajesh.md: his notes)
+3_exact_reference_dg/        DG solver, convergence studies, data figures
+4_simulation_study/          panache_pinn.py (B1, M1, M2, M3), b2_gp.py, summarize.py, presentation_figs.py,
+                             results/ (one folder per run), figures/
+5_real_data_study/           realdata.py, real_pinn.py, ed_baseline.py, summarize_real.py, real_figs.py,
+                             compare_with_exploration.py, table_main_real.py, build_real_data.py, digitise/,
+                             results/ (one folder per run), figures/
+cluster/                     Slurm scripts and job lists (the saved configuration of every reported run)
+data/                        synthetic/, workbook/ (not committed), dg/, real/ (each with a README)
+report/                      report.tex and figures
+presentation/                final slides (PDF)
 ```
 
-Each run folder `results/<tag>_comp<k>_<data>_seed<s>/` holds `metrics.json` (configuration, timings and all
-metrics), `history.json` (loss history) and `elution.png`, `field_test.png`, `isotherm.png`, `loss.png`.
-`predictions.npz` and `model.pt` are not committed because of their size; rerunning a configuration recreates them.
+Every run folder holds `metrics.json` (full configuration, timings, all metrics), `history.json` (loss history)
+and figures; real-data runs also `curves.npz` (outlet curves and isotherm points used by the figures).
+`predictions.npz` and model checkpoints of stages 4–5 are not committed (size); rerunning a configuration recreates them.
 
-## 5. Reproducing the results
+## 6. Reproducing the results
 
 All commands run from the repository root.
 
-### 5.1 Environment
-
+**Environment.**
 ```bash
-conda create -n pinnchrom python=3.11 -y
-conda activate pinnchrom
-pip install -r requirements.txt     # numpy scipy pandas openpyxl matplotlib scikit-learn torch jupyter
+conda create -n pinnchrom python=3.11 -y && conda activate pinnchrom
+pip install -r requirements.txt
+```
+On Windows with Anaconda the scripts set `KMP_DUPLICATE_LIB_OK=TRUE` (duplicate OpenMP runtime).
+
+**Data.** Everything needed is committed except the paper's Supporting-Information workbook (publisher's file):
+download *training data for PINN.xlsx* as described in `data/workbook/README.md` and place it in `data/workbook/`.
+It is needed only to regenerate `data/dg/`, for the data figures, and for stage 2; the PINNs of stages 4 and 5
+read committed copies of the data (`data/dg/*.npz`, `data/real/*.csv`). How the real data were built and checked
+(authors' released file; our digitisation, within 2 % of the authors' workbook): `data/real/README.md`.
+
+**Stage 3: exact reference** (minutes; `data/dg/` is already committed)
+```bash
+python 3_exact_reference_dg/dg_one_solute.py --run all
+python 3_exact_reference_dg/dg_convergence.py --mode smooth     # and --mode paper
+python 3_exact_reference_dg/plot_workbook.py && python 3_exact_reference_dg/plot_dg.py
 ```
 
-Tested with PyTorch 2.x on Windows 11 (CPU) and PyTorch 2.6 on the DARWIN cluster (Linux, CPU). On Windows with
-Anaconda, `panache_pinn.py` sets `KMP_DUPLICATE_LIB_OK=TRUE` to avoid a duplicate OpenMP runtime error.
-
-### 5.2 Data
-
-1. Obtain the paper's workbook `training data for PINN.xlsx` as described in `data/workbook/README.md` and place
-   it in `data/workbook/`. It is needed only to regenerate `data/dg/` and the workbook plots. For convenience,
-   `data/dg/*.npz` already contains the workbook's inlet and outlet curves (array `c_out_workbook`), which are
-   the authors' public Supporting Information data (Subraveti et al., 2023), alongside our DG solution; the PINN scripts read them from there.
-2. Regenerate the converged DG reference (already committed in `data/dg/`):
-   ```bash
-   python dg_solver/dg_one_solute.py --run all          # K=1000, N=3 by default; writes data/dg/*.npz
-   ```
-3. Convergence study and data figures:
-   ```bash
-   python dg_solver/dg_convergence.py --mode smooth     # exact solution, orders 2/3/4
-   python dg_solver/dg_convergence.py --mode paper      # self-convergence on the paper problem
-   python plots/plot_workbook.py
-   python plots/plot_dg.py
-   ```
-
-### 5.3 Training one model
-
+**Stage 4: simulation study** (one run 25–130 min on 8 cores; 68 runs on a cluster)
 ```bash
-# paper's formulation (M1), component 2, seed 0, the schedule used for all reported runs
-python m1/panache_pinn.py --comp 2 --seed 0 --adam 300 --lbfgs 6000
-
-# the other models: add one option
-#   B1: --pde-weight 0      M2: --adaptive      M2mean: --adaptive --adapt-stat mean
-#   M3: --q-model isotherm  train on DG data instead of the workbook: --train-data dg
-#   quick smoke test (about 1 minute; checks that the code runs, the errors are not meaningful): --quick
-
-python m1/b2_gp.py --comp 1    # Gaussian-process baseline
-python m1/b2_gp.py --comp 2
+python 4_simulation_study/panache_pinn.py --comp 2 --seed 0 --quick                    # 1-minute smoke test
+python 4_simulation_study/panache_pinn.py --comp 2 --seed 0 --q-model isotherm          # one M3 run
+sbatch cluster/run_round1.slurm && sbatch cluster/run_round2.slurm                     # all reported runs
+python 4_simulation_study/summarize.py --all-runs                                     # results/summary.md
+python 4_simulation_study/presentation_figs.py                                        # Figs. 1-2, Table 1
 ```
 
-One PINN run takes 25–130 minutes on 8 CPU cores.
-
-### 5.4 All experiments on a Slurm cluster
-
-`darwin/jobs_round1.txt` (48 runs) and `darwin/jobs_round2.txt` (20 runs) list the options of every reported run,
-one per line; `darwin/run_round*.slurm` runs line `$SLURM_ARRAY_TASK_ID` with 8 cores per task.
-Edit the paths in `darwin/env.sh` for your system, then:
-
+**Stage 5: real-data study** (one run 1–110 min on 8 cores, typically 20–50; 80 runs on a cluster; baseline 10 s)
 ```bash
-mkdir -p logs
-sbatch darwin/run_round1.slurm
-sbatch darwin/run_round2.slurm
+python 5_real_data_study/real_pinn.py --enant 2 --model m3 --fit-D --quick             # smoke test
+python 5_real_data_study/ed_baseline.py                                                # classical baseline
+sbatch cluster/run_real.slurm                                                          # all 80 runs
+python 5_real_data_study/summarize_real.py && python 5_real_data_study/real_figs.py     # table, Fig. 3
+python 5_real_data_study/compare_with_exploration.py --workbook "data/workbook/training data for PINN.xlsx"
+python 5_real_data_study/table_main_real.py                                            # Table 2
+python main_results/collect.py
 ```
+Without a cluster: `powershell -ExecutionPolicy Bypass -File 5_real_data_study\run_laptop.ps1 -Seeds 1`.
 
-### 5.5 Tables and figures
+**Stage 2: exploration** (needs the workbook): see `2_real_data_exploration/README.md`.
 
-```bash
-python m1/summarize.py --results results/darwin --all-runs   # results/darwin/summary.md and .csv
-python plots/presentation_figs.py                            # figures/presentation/ (needs predictions.npz)
-```
+**Saved configurations.** `cluster/jobs_round1.txt`, `jobs_round2.txt` and `jobs_real.txt` list the exact options of
+every reported run, one per line; each run's `metrics.json` also records its full configuration and seed.
 
-## 6. Limitations and known issues
+## 7. Limitations and known issues
 
-- **Single components only.** The binary (two-component) case was not run with M3.
-- **One held-out experiment per component**, as in the paper.
-- **No like-for-like comparison with the paper's 0.04.** The paper's reference is not published; comparing against
-  a ~200-cell finite-volume reference would be the fair test.
-- **M3, component 1, workbook data:** the outlet front arrives a few seconds early, giving a larger outlet error
-  (0.077 vs the workbook); trained on DG data this disappears (0.015 vs DG), so it reflects the smoothed data.
-- **M2:** two component-2 runs reached the 3-hour limit in round 1 and were rerun with 6 hours (round 2).
-- **Run logs:** the Slurm scripts write to `logs/`, which must exist before `sbatch` (`mkdir -p logs`); in our runs
-  it did not, so per-run training logs were not kept. Each run's `history.json` holds its full loss history.
-- **Seeds are not portable across PyTorch versions:** the same seed gave a component-2 M1 field error of 0.57 on the
-  laptop and 0.28 on DARWIN. This is another symptom of M1's ill-posedness; M3 is stable across seeds.
-- **Isotherm parameter H₂:** the paper lists H = 2; the data are consistent with H ≈ 1.19, which we use.
-- **Exploratory notebook** (`chromatography_pinn.ipynb`): a binary PINN on synthetic data from a finite-volume
-  generator (`data/synthetic/`). Its data-loading cells were fixed, but the generator uses the isotherm form
-  H_i b_i c_i / (1 + b₁c₁ + b₂c₂), 80 cells, a Danckwerts inlet and 800 s, which differ from the paper's setup; it
-  is not used for the reported results.
+- **One held-out run per case**, as in the paper; results are mean ± SD over 5 seeds, not over held-out runs.
+- **Nothing is measured inside a real column**, so interior errors can be measured only in simulation; on real data
+  the learned isotherm is compared with a separately measured (static) isotherm, which itself does not reproduce
+  the elution curves exactly with the ED model (classical baseline 0.28–0.42). It is an independent reference,
+  not exact truth.
+- **Real data are digitised:** enantiomer 2 by the paper's authors; enantiomer 1 and the isotherm points by us
+  (within 0.6 % of the authors' curve where both exist, within 1.5–2.6 % of their workbook for enantiomer 1).
+  Scoring against the workbook instead changes the OE3 errors by at most 0.005.
+- **The paper's reported 0.04 is against its own unpublished reference**; ours is against a converged solution, a
+  stricter comparison.
+- **Single solutes only.** Two-solute data exist (racemic runs OE9–OE12 in the workbook; stage 1's prototype), but
+  M3 was not extended to mixtures.
+- **H₂ for the simulated case:** the paper lists H = 2; the data are consistent with H ≈ 1.19, which we use.
+- **Seeds are not portable across PyTorch versions** (the same seed gave M1 field errors 0.57 and 0.28 on two
+  machines), a further sign of M1's ill-posedness; M3 is stable across seeds.
+- **Cluster:** 21 of the 80 real-data tasks ran on crowded nodes and were rerun on exclusive nodes with unchanged
+  settings; two simulation M2 runs needed a 6-hour limit. Simulation round-1 per-run logs were not kept (each
+  run's `history.json` is).
+- **Stage 1's synthetic set-up** (isotherm form, Danckwerts inlet, 800 s) differs from the paper's; it is a prototype
+  and not used for the reported results.
+- **Stage 2 used one or two seeds** and a different optimiser schedule; where it differs from stage 5 (enantiomer 1,
+  no-physics network), the five-seed results are the ones reported.
 
-## 7. Use of AI tools
+## 8. Use of AI tools
 
 Code, analysis, figures and documentation were developed with the help of Claude (Anthropic), used as a
 programming and writing assistant. All experiments were run, checked and interpreted by the team.
 
 ## References
 
-- Subraveti, Li, Prasad, Rajendran, "Can a Computer 'Learn' Nonlinear Chromatography?" (PANACHE),
-  *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944. Training workbook: the paper's public Supporting Information;
-  authors' code: ChromPANACHE (GPL-3.0).
-- S. Wang, Y. Teng, P. Perdikaris, "Understanding and mitigating gradient flow pathologies in physics-informed
-  neural networks", *SIAM J. Sci. Comput.* 43 (2021) A3055–A3081.
+- S. G. Subraveti, Z. Li, V. Prasad, A. Rajendran, "Can a computer 'learn' nonlinear chromatography?",
+  *Ind. Eng. Chem. Res.* 62 (2023) 5929–5944 (PANACHE). Supporting-Information workbook; authors' code ChromPANACHE (GPL-3.0).
+- K. Mihlbachler, K. Kaczmarski, A. Seidel-Morgenstern, G. Guiochon, *J. Chromatogr. A* 955 (2002) 35–52 (the measurements).
+- M. Raissi, P. Perdikaris, G. E. Karniadakis, "Physics-informed neural networks", *J. Comput. Phys.* 378 (2019) 686–707.
+- S. Wang, Y. Teng, P. Perdikaris, *SIAM J. Sci. Comput.* 43 (2021) A3055–A3081 (adaptive loss weights).
 - J. S. Hesthaven, T. Warburton, *Nodal Discontinuous Galerkin Methods*, Springer, 2008.
-- X. Zhang, C.-W. Shu, "On maximum-principle-satisfying high order schemes for scalar conservation laws",
-  *J. Comput. Phys.* 229 (2010) 3091–3120.
+- X. Zhang, C.-W. Shu, *J. Comput. Phys.* 229 (2010) 3091–3120 (positivity-preserving limiter).

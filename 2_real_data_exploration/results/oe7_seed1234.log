@@ -1,0 +1,23 @@
+it 500 loss 4.854e-02 test_outlet_L2 0.2104 t 195s
+it 1000 loss 3.559e-02 test_outlet_L2 0.2032 t 377s
+it 1500 loss 2.394e-02 test_outlet_L2 0.1711 t 556s
+it 2000 loss 1.924e-02 test_outlet_L2 0.1558 t 742s
+it 2500 loss 1.474e-02 test_outlet_L2 0.1360 t 924s
+it 3000 loss 1.094e-02 test_outlet_L2 0.1102 t 1093s
+it 3500 loss 8.390e-03 test_outlet_L2 0.0981 t 1267s
+it 4000 loss 6.493e-03 test_outlet_L2 0.0892 t 1444s
+it 4500 loss 5.335e-03 test_outlet_L2 0.0774 t 1619s
+it 5000 loss 4.682e-03 test_outlet_L2 0.0749 t 1808s
+it 5500 loss 3.987e-03 test_outlet_L2 0.0739 t 1993s
+it 6000 loss 3.428e-03 test_outlet_L2 0.0727 t 2175s
+it 6500 loss 2.950e-03 test_outlet_L2 0.0736 t 2356s
+it 7000 loss 2.564e-03 test_outlet_L2 0.0757 t 2532s
+it 7500 loss 2.250e-03 test_outlet_L2 0.0759 t 2706s
+it 8000 loss 2.051e-03 test_outlet_L2 0.0777 t 2879s
+it 8500 loss 1.898e-03 test_outlet_L2 0.0815 t 3061s
+it 9000 loss 1.776e-03 test_outlet_L2 0.0822 t 3241s
+it 9500 loss 1.683e-03 test_outlet_L2 0.0838 t 3461s
+it 10000 loss 1.574e-03 test_outlet_L2 0.0818 t 3657s
+it 10500 loss 1.492e-03 test_outlet_L2 0.0813 t 3823s
+it 11000 loss 1.416e-03 test_outlet_L2 0.0856 t 4011s
+DONE oe7: CONVERGENCE: REL_REDUCTION_OF_F_<=_FACTR*EPSMCH; iterations 11267; final loss 1.389e-03; test outlet rel L2 0.0866
