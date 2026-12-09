@@ -1,0 +1,17 @@
+group,run,t_peak_min,peak_g_per_L,front_10pct_min,back_10pct_min,As_10pct,front_2pct_min,back_2pct_min,last_value_over_peak
+"Enantiomer 1, pure",OE1,9.350,2.305,0.62,1.55,2.48,0.97,2.80,0.0174
+"Enantiomer 1, pure",OE2,9.375,4.029,0.68,1.88,2.78,nan,nan,0.0223
+"Enantiomer 1, pure",OE3,9.500,5.027,0.80,2.18,2.72,nan,nan,0.0287
+"Enantiomer 1, pure",OE4,9.750,5.421,1.03,2.43,2.37,nan,nan,0.0597
+"Enantiomer 2, pure",OE5,17.040,0.963,3.00,1.52,0.51,3.60,2.08,0.0010
+"Enantiomer 2, pure",OE6,17.760,1.837,3.60,1.40,0.39,4.40,2.04,0.0114
+"Enantiomer 2, pure",OE7,17.640,2.750,3.36,1.76,0.52,4.36,2.48,0.0076
+"Enantiomer 2, pure",OE8,17.040,3.548,2.72,2.44,0.90,3.64,3.00,0.0059
+Racemic: enantiomer 1,OE9,10.425,1.718,1.38,2.05,1.49,2.58,2.80,0.0000
+Racemic: enantiomer 1,OE10,10.150,3.309,1.25,2.25,1.80,1.80,3.15,0.0000
+Racemic: enantiomer 1,OE11,9.825,4.716,1.00,2.50,2.50,1.40,3.38,0.0000
+Racemic: enantiomer 1,OE12,9.850,5.917,1.12,2.50,2.22,1.40,3.35,0.0000
+Racemic: enantiomer 2,OE9,17.200,1.256,3.27,1.43,0.44,nan,nan,0.0216
+Racemic: enantiomer 2,OE10,17.650,2.497,3.70,1.55,0.42,4.80,2.28,0.0109
+Racemic: enantiomer 2,OE11,16.950,3.582,2.65,2.38,0.90,4.05,3.10,0.0106
+Racemic: enantiomer 2,OE12,16.175,4.349,1.93,3.20,1.66,3.18,4.00,0.0169

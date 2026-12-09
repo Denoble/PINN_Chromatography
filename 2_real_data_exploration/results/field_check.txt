@@ -1,0 +1,2 @@
+sim_c1: PINN field rel L2 0.0898; reference outlet vs workbook 0.0995
+sim_c2: PINN field rel L2 0.1635; reference outlet vs workbook 0.0388

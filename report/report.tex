@@ -496,19 +496,19 @@ From the repository root (see its README for details):
 {\small
 \begin{verbatim}
 pip install -r requirements.txt                 # Python 3.11, PyTorch 2.x
-python dg_solver/dg_one_solute.py --run all     # DG reference -> data/dg/
-python dg_solver/dg_convergence.py --mode smooth
-python dg_solver/dg_convergence.py --mode paper
+python 3_exact_reference_dg/dg_one_solute.py --run all     # DG reference -> data/dg/
+python 3_exact_reference_dg/dg_convergence.py --mode smooth
+python 3_exact_reference_dg/dg_convergence.py --mode paper
 # one training run, e.g. M3 for component 2
-python m1/panache_pinn.py --comp 2 --seed 0 --q-model isotherm \
+python 4_simulation_study/panache_pinn.py --comp 2 --seed 0 --q-model isotherm \
        --adam 300 --lbfgs 6000
 #   B1: --pde-weight 0    M2: --adaptive    DG training data: --train-data dg
-python m1/b2_gp.py --comp 2                     # Gaussian process
+python 4_simulation_study/b2_gp.py --comp 2                     # Gaussian process
 # all runs on a Slurm cluster
-sbatch darwin/run_round1.slurm; sbatch darwin/run_round2.slurm
+sbatch cluster/run_round1.slurm; sbatch cluster/run_round2.slurm
 # tables and figures
-python m1/summarize.py --results results/darwin
-python plots/presentation_figs.py
+python 4_simulation_study/summarize.py --results 4_simulation_study/results
+python 4_simulation_study/presentation_figs.py
 \end{verbatim}}
 
 \end{document}

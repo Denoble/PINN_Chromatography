@@ -1,0 +1,8 @@
+it 500 loss 9.244e-02 test_outlet_L2 0.1528 t 638s
+it 1000 loss 2.261e-02 test_outlet_L2 0.1150 t 1240s
+it 1500 loss 1.129e-02 test_outlet_L2 0.0740 t 1857s
+it 2000 loss 6.195e-03 test_outlet_L2 0.0488 t 2468s
+it 2500 loss 4.335e-03 test_outlet_L2 0.0430 t 3151s
+it 3000 loss 3.214e-03 test_outlet_L2 0.0388 t 3879s
+it 3500 loss 2.356e-03 test_outlet_L2 0.0422 t 4465s
+DONE sim_c2: CONVERGENCE: REL_REDUCTION_OF_F_<=_FACTR*EPSMCH; iterations 3781; final loss 2.111e-03; test outlet rel L2 0.0393

@@ -1,5 +1,5 @@
 # Troeger's base, enantiomer 2 (more retained), overload elution runs OE5-OE8 (Mihlbachler et al. 2002).
-# Measured elution curves as released by Subraveti et al. with ChromPANACHE (GPL-3.0), file train_data.mat.
+# Experimental elution curves digitised by Subraveti et al. and released with ChromPANACHE (GPL-3.0), file train_data.mat.
 # Units: time in min, concentrations in g/L. cin = inlet (rectangular 2-min pulse), cout = measured outlet.
 # Training runs OE5, OE6, OE8; held-out test run OE7 (as in the paper).
 t_min,cin_OE5,cout_OE5,cin_OE6,cout_OE6,cin_OE7,cout_OE7,cin_OE8,cout_OE8
