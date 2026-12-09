@@ -144,7 +144,7 @@ README.md                    this file
 requirements.txt             Python dependencies
 main_results/                the five main exhibits (Figs. 1-3, Tables 1-2) and their captions
 1_first_pinn_prototype/      Stanley: chromatography_pinn.ipynb (two-solute PINN, synthetic data)
-2_real_data_exploration/     Rajesh: PANACHE port, model variants, results, logs, figures (README_rajesh.md: his notes)
+2_real_data_exploration/     Rajesh: PANACHE port, model variants, results, logs, figures
 3_exact_reference_dg/        DG solver, convergence studies, data figures
 4_simulation_study/          panache_pinn.py (B1, M1, M2, M3), b2_gp.py, summarize.py, presentation_figs.py,
                              results/ (one folder per run), figures/
